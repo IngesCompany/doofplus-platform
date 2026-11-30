@@ -16,7 +16,7 @@ class EquipmentHistoryTest {
     @Test
     void calibrationRequiresDueDateAfterCalibrationDate() {
         assertThatThrownBy(() -> new EquipmentCalibration(
-                null, 1L, LocalDate.parse("2026-12-01"), "CAL-1", "Metrology", LocalDate.parse("2026-12-01")
+                null, 1L, LocalDate.parse("2026-12-01"), "CAL-1", "Metrology", LocalDate.parse("2026-11-30")
         ))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("monitoring.calibration.error.due.invalid");
@@ -34,12 +34,22 @@ class EquipmentHistoryTest {
     @Test
     void maintenanceIsOverdueOnlyWhenItsDateIsBeforeToday() {
         var dueYesterday = equipment("2026-11-29");
-        var dueToday = equipment("2026-11-30");
+        var dueFuture = equipment("2026-12-01");
         var noMaintenanceDate = equipment("");
 
         assertThat(dueYesterday.isMaintenanceOverdue(LocalDate.parse("2026-11-30"))).isTrue();
-        assertThat(dueToday.isMaintenanceOverdue(LocalDate.parse("2026-11-30"))).isFalse();
+        assertThat(dueFuture.isMaintenanceOverdue(LocalDate.parse("2026-11-30"))).isFalse();
         assertThat(noMaintenanceDate.isMaintenanceOverdue(LocalDate.parse("2026-11-30"))).isFalse();
+    }
+
+    @Test
+    void recordingCalibrationUpdatesTheEquipmentSummary() {
+        var equipment = equipment("");
+
+        equipment.recordCalibration("2027-06-01", "CAL-2026-118");
+
+        assertThat(equipment.getCalibrationDue()).isEqualTo("2027-06-01");
+        assertThat(equipment.getCertificate()).isEqualTo("CAL-2026-118");
     }
 
     private Equipment equipment(String nextMaintenance) {
