@@ -3,6 +3,8 @@ package com.ingescompany.doofplus.platform.monitoring.interfaces.rest.transform;
 import com.ingescompany.doofplus.platform.monitoring.domain.model.aggregates.Equipment;
 import com.ingescompany.doofplus.platform.monitoring.interfaces.rest.resources.EquipmentResource;
 
+import java.time.LocalDate;
+
 /**
  * Assembler to translate an {@link Equipment} domain aggregate into an {@link EquipmentResource}.
  */
@@ -25,7 +27,8 @@ public final class EquipmentResourceFromEntityAssembler {
                 entity.getNextMaintenance(),
                 entity.getMaintenanceOwner(),
                 entity.getWorkOrder(),
-                entity.getHealthNote()
+                entity.getHealthNote(),
+                entity.isMaintenanceOverdue(LocalDate.now())
         );
     }
 }
