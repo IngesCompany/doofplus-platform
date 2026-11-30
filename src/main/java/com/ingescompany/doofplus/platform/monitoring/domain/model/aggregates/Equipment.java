@@ -8,6 +8,7 @@ import com.ingescompany.doofplus.platform.monitoring.domain.model.valueobjects.F
 import com.ingescompany.doofplus.platform.shared.domain.model.aggregates.AbstractDomainAggregateRoot;
 import lombok.Getter;
 
+import java.time.LocalDate;
 import java.util.Objects;
 
 /**
@@ -131,6 +132,30 @@ public class Equipment extends AbstractDomainAggregateRoot<Equipment> {
     public void recordMaintenance(String nextMaintenance) {
         this.nextMaintenance = nextMaintenance != null ? nextMaintenance : "";
         this.workOrder = "";
+    }
+
+    /**
+     * Records maintenance details in the equipment summary.
+     *
+     * @param nextMaintenance next maintenance date (ISO 8601)
+     * @param maintenanceOwner person who performed the maintenance
+     * @param workOrder work order code
+     */
+    public void recordMaintenance(String nextMaintenance, String maintenanceOwner, String workOrder) {
+        this.nextMaintenance = nextMaintenance != null ? nextMaintenance : "";
+        this.maintenanceOwner = maintenanceOwner != null ? maintenanceOwner : "";
+        this.workOrder = workOrder != null ? workOrder : "";
+    }
+
+    /**
+     * Checks whether the next maintenance date is before today.
+     *
+     * @param today date used for the comparison
+     * @return true when maintenance is overdue
+     */
+    public boolean isMaintenanceOverdue(LocalDate today) {
+        return nextMaintenance != null && !nextMaintenance.isBlank()
+                && LocalDate.parse(nextMaintenance).isBefore(today);
     }
 
     /**

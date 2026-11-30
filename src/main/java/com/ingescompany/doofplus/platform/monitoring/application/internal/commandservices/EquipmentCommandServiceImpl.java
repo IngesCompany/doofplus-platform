@@ -4,8 +4,14 @@ import com.ingescompany.doofplus.platform.monitoring.application.commandservices
 import com.ingescompany.doofplus.platform.monitoring.domain.model.aggregates.Equipment;
 import com.ingescompany.doofplus.platform.monitoring.domain.model.commands.CreateEquipmentCommand;
 import com.ingescompany.doofplus.platform.monitoring.domain.model.commands.DeleteEquipmentCommand;
+import com.ingescompany.doofplus.platform.monitoring.domain.model.commands.RecordCalibrationCommand;
+import com.ingescompany.doofplus.platform.monitoring.domain.model.commands.RecordMaintenanceCommand;
 import com.ingescompany.doofplus.platform.monitoring.domain.model.commands.UpdateEquipmentCommand;
+import com.ingescompany.doofplus.platform.monitoring.domain.model.entities.EquipmentCalibration;
+import com.ingescompany.doofplus.platform.monitoring.domain.model.entities.EquipmentMaintenance;
+import com.ingescompany.doofplus.platform.monitoring.domain.repositories.EquipmentCalibrationRepository;
 import com.ingescompany.doofplus.platform.monitoring.domain.repositories.EquipmentRepository;
+import com.ingescompany.doofplus.platform.monitoring.domain.repositories.EquipmentMaintenanceRepository;
 import com.ingescompany.doofplus.platform.monitoring.domain.repositories.SensorRepository;
 import com.ingescompany.doofplus.platform.shared.application.result.ApplicationError;
 import com.ingescompany.doofplus.platform.shared.application.result.Result;
@@ -20,10 +26,19 @@ import org.springframework.transaction.annotation.Transactional;
 public class EquipmentCommandServiceImpl implements EquipmentCommandService {
 
     private final EquipmentRepository equipmentRepository;
+    private final EquipmentCalibrationRepository calibrationRepository;
+    private final EquipmentMaintenanceRepository maintenanceRepository;
     private final SensorRepository sensorRepository;
 
-    public EquipmentCommandServiceImpl(EquipmentRepository equipmentRepository, SensorRepository sensorRepository) {
+    public EquipmentCommandServiceImpl(
+            EquipmentRepository equipmentRepository,
+            EquipmentCalibrationRepository calibrationRepository,
+            EquipmentMaintenanceRepository maintenanceRepository,
+            SensorRepository sensorRepository
+    ) {
         this.equipmentRepository = equipmentRepository;
+        this.calibrationRepository = calibrationRepository;
+        this.maintenanceRepository = maintenanceRepository;
         this.sensorRepository = sensorRepository;
     }
 
@@ -50,6 +65,60 @@ public class EquipmentCommandServiceImpl implements EquipmentCommandService {
         equipment.update(command);
         var updatedEquipment = equipmentRepository.save(equipment);
         return Result.success(updatedEquipment);
+    }
+
+    @Override
+    public Result<EquipmentCalibration, ApplicationError> handle(RecordCalibrationCommand command) {
+        var existingEquipment = equipmentRepository.findById(command.equipmentId());
+        if (existingEquipment.isEmpty()) {
+            return Result.failure(ApplicationError.notFound("Equipment", String.valueOf(command.equipmentId())));
+        }
+        try {
+            var calibration = new EquipmentCalibration(
+                    null,
+                    command.equipmentId(),
+                    command.calibrationDate(),
+                    command.certificate(),
+                    command.performedBy(),
+                    command.calibrationDue()
+            );
+            var savedCalibration = calibrationRepository.save(calibration);
+            var equipment = existingEquipment.get();
+            equipment.recordCalibration(command.calibrationDue().toString(), command.certificate());
+            equipmentRepository.save(equipment);
+            return Result.success(savedCalibration);
+        } catch (IllegalArgumentException e) {
+            return Result.failure(ApplicationError.validationError("Calibration", e.getMessage()));
+        }
+    }
+
+    @Override
+    public Result<EquipmentMaintenance, ApplicationError> handle(RecordMaintenanceCommand command) {
+        var existingEquipment = equipmentRepository.findById(command.equipmentId());
+        if (existingEquipment.isEmpty()) {
+            return Result.failure(ApplicationError.notFound("Equipment", String.valueOf(command.equipmentId())));
+        }
+        try {
+            var maintenance = new EquipmentMaintenance(
+                    null,
+                    command.equipmentId(),
+                    command.maintenanceDate(),
+                    command.performedBy(),
+                    command.workOrder(),
+                    command.nextMaintenance()
+            );
+            var savedMaintenance = maintenanceRepository.save(maintenance);
+            var equipment = existingEquipment.get();
+            equipment.recordMaintenance(
+                    command.nextMaintenance().toString(),
+                    command.performedBy(),
+                    command.workOrder()
+            );
+            equipmentRepository.save(equipment);
+            return Result.success(savedMaintenance);
+        } catch (IllegalArgumentException e) {
+            return Result.failure(ApplicationError.validationError("Maintenance", e.getMessage()));
+        }
     }
 
     @Override
