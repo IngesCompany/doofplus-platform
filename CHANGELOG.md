@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [3.0.0] - 2026-12-01
 ### Added
 - OpenAPI: every request body documents an example for each field (61 operations), taken from the demo data, so Swagger UI fills a valid request for each endpoint.
 - Calibration and maintenance history of each piece of equipment.
