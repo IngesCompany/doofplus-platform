@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
+- OpenAPI: every request body documents an example for each field (61 operations), taken from the demo data, so Swagger UI fills a valid request for each endpoint.
 - Calibration and maintenance history of each piece of equipment.
 - Manufacturing publishes `IncidentRegisteredEvent` (batch, production order, description, severity and time) when an incident is registered on a production batch.
 - `ManufacturingContextFacade`: other bounded contexts check whether a batch exists and read its status and the code of its production order by batch number.
