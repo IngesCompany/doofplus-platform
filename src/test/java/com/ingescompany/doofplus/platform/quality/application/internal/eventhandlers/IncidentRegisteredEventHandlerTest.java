@@ -1,3 +1,6 @@
+package com.ingescompany.doofplus.platform.quality.application.internal.eventhandlers;
+
+import com.ingescompany.doofplus.platform.manufacturing.domain.model.events.IncidentRegisteredEvent;
 import com.ingescompany.doofplus.platform.quality.application.commandservices.DeviationCommandService;
 import com.ingescompany.doofplus.platform.quality.application.internal.eventhandlers.IncidentRegisteredEventHandler;
 import com.ingescompany.doofplus.platform.quality.domain.model.commands.CreateDeviationCommand;
@@ -45,6 +48,23 @@ class IncidentRegisteredEventHandlerTest {
         verify(service).handle(captor.capture());
         assertThat(captor.getValue().code()).hasSizeLessThanOrEqualTo(30);
         assertThat(captor.getValue().dueAt()).isEqualTo(LocalDateTime.of(2026, 12, 1, 10, 0));
+    }
+
+    @Test
+    void aMinorIncidentOpensAnOpenMinorDeviationWithSevenDaysDueDate() {
+        handler.on(event("LOT-002", "MINOR"));
+
+        var captor = ArgumentCaptor.forClass(CreateDeviationCommand.class);
+        verify(service).handle(captor.capture());
+
+        var command = captor.getValue();
+
+        assertThat(command.batchCode()).isEqualTo("LOT-002");
+        assertThat(command.classification()).isEqualTo(Classification.MINOR);
+        assertThat(command.status()).isEqualTo(DeviationStatus.OPEN);
+        assertThat(command.code()).isEqualTo("DEV-LOT-002-261130100000");
+        assertThat(command.dueAt())
+                .isEqualTo(LocalDateTime.of(2026, 12, 7, 10, 0));
     }
 
     @Test
