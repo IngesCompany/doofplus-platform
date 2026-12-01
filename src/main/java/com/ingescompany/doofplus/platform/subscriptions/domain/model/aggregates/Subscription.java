@@ -90,10 +90,10 @@ public class Subscription extends AbstractDomainAggregateRoot<Subscription> {
     /**
      * Extends the subscription one more billing period (US53).
      *
-     * @throws IllegalStateException when the subscription is not active
+     * @throws IllegalStateException when the subscription is not active or has no paid period to extend
      */
     public void renew() {
-        if (status != SubscriptionStatus.ACTIVE) throw new IllegalStateException(NOT_ACTIVE_MESSAGE);
+        if (status != SubscriptionStatus.ACTIVE || currentPeriodEnd == null) throw new IllegalStateException(NOT_ACTIVE_MESSAGE);
         currentPeriodStart = currentPeriodEnd;
         currentPeriodEnd = billingCycle.nextPeriodEnd(currentPeriodStart);
     }
