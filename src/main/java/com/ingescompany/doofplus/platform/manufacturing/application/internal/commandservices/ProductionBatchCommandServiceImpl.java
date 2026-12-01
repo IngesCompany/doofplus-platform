@@ -2,6 +2,7 @@ package com.ingescompany.doofplus.platform.manufacturing.application.internal.co
 
 import com.ingescompany.doofplus.platform.manufacturing.application.commandservices.ProductionBatchCommandService;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.aggregates.ProductionBatch;
+import com.ingescompany.doofplus.platform.manufacturing.domain.model.aggregates.ProductionOrder;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.CloseBatchCommand;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.CreateBatchCommand;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.RegisterIncidentCommand;
@@ -11,6 +12,7 @@ import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.St
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.UpdateBatchProgressCommand;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.entities.Incident;
 import com.ingescompany.doofplus.platform.manufacturing.domain.repositories.ProductionBatchRepository;
+import com.ingescompany.doofplus.platform.manufacturing.domain.repositories.ProductionOrderRepository;
 import com.ingescompany.doofplus.platform.shared.application.result.ApplicationError;
 import com.ingescompany.doofplus.platform.shared.application.result.Result;
 import org.springframework.stereotype.Service;
@@ -21,9 +23,12 @@ import org.springframework.stereotype.Service;
 @Service
 public class ProductionBatchCommandServiceImpl implements ProductionBatchCommandService {
     private final ProductionBatchRepository productionBatchRepository;
+    private final ProductionOrderRepository productionOrderRepository;
 
-    public ProductionBatchCommandServiceImpl(ProductionBatchRepository productionBatchRepository) {
+    public ProductionBatchCommandServiceImpl(ProductionBatchRepository productionBatchRepository,
+                                             ProductionOrderRepository productionOrderRepository) {
         this.productionBatchRepository = productionBatchRepository;
+        this.productionOrderRepository = productionOrderRepository;
     }
 
     @Override
@@ -67,7 +72,11 @@ public class ProductionBatchCommandServiceImpl implements ProductionBatchCommand
         }
         var batch = batchOptional.get();
         try {
-            batch.registerIncident(command);
+            // The code of the order travels in the event, so that Quality links the deviation to it.
+            var productionOrderCode = productionOrderRepository.findById(batch.getProductionOrderId())
+                    .map(ProductionOrder::getCode)
+                    .orElse(null);
+            batch.registerIncident(command, productionOrderCode);
             var savedBatch = productionBatchRepository.save(batch);
             return Result.success(savedBatch.getIncidents().getLast());
         } catch (IllegalStateException e) {

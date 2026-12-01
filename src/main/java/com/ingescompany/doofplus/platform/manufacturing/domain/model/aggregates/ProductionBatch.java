@@ -8,6 +8,7 @@ import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.Up
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.entities.BatchEvent;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.entities.Incident;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.entities.MaterialConsumption;
+import com.ingescompany.doofplus.platform.manufacturing.domain.model.events.IncidentRegisteredEvent;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.valueobjects.BatchNumber;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.valueobjects.BatchStatus;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.valueobjects.EventTone;
@@ -231,6 +232,19 @@ public class ProductionBatch extends AbstractDomainAggregateRoot<ProductionBatch
      * @throws IllegalStateException if the release of the batch was requested or the batch was released
      */
     public Incident registerIncident(RegisterIncidentCommand command) {
+        return registerIncident(command, null);
+    }
+
+    /**
+     * Registers an incident for the production batch and publishes {@link IncidentRegisteredEvent}, so that Quality
+     * opens a deviation linked to the batch.
+     *
+     * @param command             the command containing the incident details.
+     * @param productionOrderCode the code of the production order of the batch, or {@code null} when it is not known.
+     * @return the registered incident.
+     * @throws IllegalStateException if the release of the batch was requested or the batch was released
+     */
+    public Incident registerIncident(RegisterIncidentCommand command, String productionOrderCode) {
         if (this.status == BatchStatus.RELEASE_REQUESTED || this.status == BatchStatus.RELEASED) {
             throw new IllegalStateException("manufacturing.error.batch.productionFinished");
         }
@@ -245,6 +259,8 @@ public class ProductionBatch extends AbstractDomainAggregateRoot<ProductionBatch
             default -> EventTone.NORMAL;
         };
         this.recordEvent("INCIDENT_REGISTERED", "Incident registered (" + command.severity() + "): " + command.description(), tone, null);
+        this.registerDomainEvent(new IncidentRegisteredEvent(this.batchNumber.value(), productionOrderCode,
+                incident.getDescription(), incident.getSeverity().name(), incident.getRecordedAt()));
         return incident;
     }
 
