@@ -1,3 +1,4 @@
+
 package com.ingescompany.doofplus.platform.quality.application.internal.commandservices;
 
 import com.ingescompany.doofplus.platform.quality.application.commandservices.DeviationCommandService;
@@ -9,19 +10,11 @@ import com.ingescompany.doofplus.platform.shared.application.result.ApplicationE
 import com.ingescompany.doofplus.platform.shared.application.result.Result;
 import org.springframework.stereotype.Service;
 
-/**
- * Implementation of the command service of the deviations.
- */
 @Service
 public class DeviationCommandServiceImpl implements DeviationCommandService {
 
     private final IDeviationRepository repository;
 
-    /**
-     * Creates the service.
-     *
-     * @param repository the repository of the deviations
-     */
     public DeviationCommandServiceImpl(IDeviationRepository repository) {
         this.repository = repository;
     }
@@ -34,6 +27,8 @@ public class DeviationCommandServiceImpl implements DeviationCommandService {
                 return Result.failure(ApplicationError.conflict("Deviation", "quality.deviation.error.duplicate"));
             }
             return Result.success(repository.save(deviation));
+        } catch (IllegalStateException e) {
+            return Result.failure(ApplicationError.businessRuleViolation("deviation-closure", e.getMessage()));
         } catch (IllegalArgumentException e) {
             return Result.failure(ApplicationError.validationError("Deviation", e.getMessage()));
         }
@@ -52,6 +47,8 @@ public class DeviationCommandServiceImpl implements DeviationCommandService {
                 return Result.failure(ApplicationError.conflict("Deviation", "quality.deviation.error.duplicate"));
             }
             return Result.success(repository.save(deviation));
+        } catch (IllegalStateException e) {
+            return Result.failure(ApplicationError.businessRuleViolation("deviation-closure", e.getMessage()));
         } catch (IllegalArgumentException e) {
             return Result.failure(ApplicationError.validationError("Deviation", e.getMessage()));
         }
