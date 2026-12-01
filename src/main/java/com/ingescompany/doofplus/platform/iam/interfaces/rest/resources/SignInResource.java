@@ -18,9 +18,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record SignInResource(
     @Schema(description = "Email address", example = "carlos.medina@andinos.com.pe")
     String email,
-    @Schema(description = "Password", minLength = 8)
+    @Schema(description = "Password", minLength = 8, example = "Andinos#2026qa")
     String password,
-    @Schema(description = "Six-digit code of the authenticator app", nullable = true)
+    @Schema(description = "Six-digit code of the authenticator app", nullable = true, example = "482913")
     String twoFactorCode
 ) {
 }
