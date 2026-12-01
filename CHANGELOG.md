@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Added
 - Calibration and maintenance history of each piece of equipment.
+- Manufacturing publishes `IncidentRegisteredEvent` (batch, production order, description, severity and time) when an incident is registered on a production batch.
+- `ManufacturingContextFacade`: other bounded contexts check whether a batch exists and read its status and the code of its production order by batch number.
 
 ### Changed
 - **Breaking:** the sub-resources that record an event are plural nouns: production batches `POST /executions`, `/resumptions`, `/closures` and `/distribution-releases`; batch releases `POST /approvals` and `/rejections`; raw material lots `POST /inspections` (was `PUT /inspection`), `/approvals`, `/rejections` and `/allocations`; master formulas `POST /approvals`; subscriptions `POST /activations` and `/cancellations`.
