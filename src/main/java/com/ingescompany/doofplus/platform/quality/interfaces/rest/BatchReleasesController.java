@@ -23,6 +23,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
+import com.ingescompany.doofplus.platform.shared.application.result.ApplicationError;
+import com.ingescompany.doofplus.platform.shared.interfaces.rest.transform.ProblemDetailFromApplicationErrorAssembler;
 
 @RestController
 @RequestMapping(value = "/api/v1/batch-releases", produces = APPLICATION_JSON_VALUE)
@@ -56,7 +58,7 @@ public class BatchReleasesController {
         );
     }
 
-    @PostMapping("/{releaseId}/approval")
+    @PostMapping("/{releaseId}/approvals")
     @Operation(summary = "Approve a batch release")
     public ResponseEntity<?> approveBatchRelease(
             @PathVariable Long releaseId,
@@ -74,7 +76,7 @@ public class BatchReleasesController {
         );
     }
 
-    @PostMapping("/{releaseId}/rejection")
+    @PostMapping("/{releaseId}/rejections")
     @Operation(summary = "Reject a batch release")
     public ResponseEntity<?> rejectBatchRelease(
             @PathVariable Long releaseId,
@@ -94,16 +96,17 @@ public class BatchReleasesController {
 
     @GetMapping("/{releaseId}")
     @Operation(summary = "Get batch release by ID")
-    public ResponseEntity<BatchReleaseResource> getBatchReleaseById(
+    public ResponseEntity<?> getBatchReleaseById(
             @PathVariable Long releaseId) {
 
         var releaseOptional = queryService.handle(
                 new GetBatchReleaseByIdQuery(releaseId));
 
         return releaseOptional
-                .map(release -> ResponseEntity.ok(
+                .<ResponseEntity<?>>map(release -> ResponseEntity.ok(
                         BatchReleaseResourceFromEntityAssembler.toResourceFromEntity(release)))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .orElseGet(() -> ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(
+                        ApplicationError.notFound("BatchRelease", releaseId.toString())));
     }
 
     @GetMapping

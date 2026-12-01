@@ -30,6 +30,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
+import com.ingescompany.doofplus.platform.shared.application.result.ApplicationError;
+import com.ingescompany.doofplus.platform.shared.interfaces.rest.transform.ProblemDetailFromApplicationErrorAssembler;
 
 /**
  * REST controller that exposes the Production Batches resources and administration endpoints
@@ -61,11 +63,12 @@ public class ProductionBatchesController {
     }
     @GetMapping("/{batchId}")
     @Operation(summary = "Get production batch by ID")
-    public ResponseEntity<ProductionBatchResource> getBatchById(@PathVariable Long batchId) {
+    public ResponseEntity<?> getBatchById(@PathVariable Long batchId) {
         var batchOptional = queryService.handle(new GetBatchByIdQuery(batchId));
         return batchOptional
-                .map(batch -> ResponseEntity.ok(ProductionBatchResourceFromEntityAssembler.toResourceFromEntity(batch)))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .<ResponseEntity<?>>map(batch -> ResponseEntity.ok(ProductionBatchResourceFromEntityAssembler.toResourceFromEntity(batch)))
+                .orElseGet(() -> ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(
+                        ApplicationError.notFound("ProductionBatch", batchId.toString())));
     }
     @GetMapping
     @Operation(summary = "Get all production batches or filter them by batch number")
@@ -79,7 +82,7 @@ public class ProductionBatchesController {
         return ResponseEntity.ok(resources);
     }
 
-    @PostMapping("/{batchId}/closure")
+    @PostMapping("/{batchId}/closures")
     @Operation(summary = "Close a production batch")
     public ResponseEntity<?> closeBatch(
             @PathVariable Long batchId,
@@ -139,7 +142,7 @@ public class ProductionBatchesController {
      * @param batchId the batch ID
      * @return the batch in progress, 404 when it does not exist, or 409 when it is not planned
      */
-    @PostMapping("/{batchId}/execution")
+    @PostMapping("/{batchId}/executions")
     @Operation(summary = "Start a planned production batch")
     public ResponseEntity<?> startBatch(@PathVariable Long batchId) {
         var result = commandService.handle(new StartBatchCommand(batchId));
@@ -153,7 +156,7 @@ public class ProductionBatchesController {
      * @param batchId the batch ID
      * @return the batch in progress, 404 when it does not exist, or 409 when it is not on hold
      */
-    @PostMapping("/{batchId}/resumption")
+    @PostMapping("/{batchId}/resumptions")
     @Operation(summary = "Resume a production batch that is on hold")
     public ResponseEntity<?> resumeBatch(@PathVariable Long batchId) {
         var result = commandService.handle(new ResumeBatchCommand(batchId));
@@ -169,7 +172,7 @@ public class ProductionBatchesController {
      * @return the released batch, 400 without releasedBy, 404 when it does not exist,
      *         or 409 when the release was not requested
      */
-    @PostMapping("/{batchId}/distribution-release")
+    @PostMapping("/{batchId}/distribution-releases")
     @Operation(summary = "Release a production batch for distribution")
     public ResponseEntity<?> releaseBatch(@PathVariable Long batchId,
                                           @RequestBody ReleaseProductionBatchResource resource) {

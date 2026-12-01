@@ -15,6 +15,7 @@ public record EquipmentResource(
         String nextMaintenance,
         String maintenanceOwner,
         String workOrder,
-        String healthNote
+        String healthNote,
+        boolean maintenanceOverdue
 ) {
 }

@@ -65,7 +65,7 @@ public final class CatalogPersistenceAssembler {
     public static ProductionOrder toDomain(ProductionOrderPersistenceEntity entity) {
         return ProductionOrder.reconstitute(entity.getId(), entity.getCode(), entity.getMasterFormulaId(),
                 entity.getProductCode(), entity.getBatchCode(), entity.getLine(), entity.getPlannedQuantity(),
-                entity.getStatus(), entity.getPlannedStart(), entity.getPlannedEnd(),
+                entity.getStatus(), entity.getPlannedStart(), entity.getPlannedEnd(), entity.getRejectionReason(),
                 entity.getOperations().stream()
                         .map(operation -> Operation.reconstitute(operation.getId(), operation.getSequence(),
                                 operation.getName(), operation.getEquipment(), operation.getProgress(),
@@ -85,6 +85,7 @@ public final class CatalogPersistenceAssembler {
         entity.setStatus(domain.getStatus());
         entity.setPlannedStart(domain.getPlannedStart());
         entity.setPlannedEnd(domain.getPlannedEnd());
+        entity.setRejectionReason(domain.getRejectionReason());
         domain.getOperations().forEach(operation -> {
             var operationEntity = new OperationPersistenceEntity();
             operationEntity.setId(operation.getId());

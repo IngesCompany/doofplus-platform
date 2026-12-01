@@ -17,6 +17,7 @@ public record ProductionOrderResource(
         String status,
         String plannedStart,
         String plannedEnd,
-        List<OperationResource> operations
+        List<OperationResource> operations,
+        String rejectionReason
 ) {
 }

@@ -1,6 +1,7 @@
 package com.ingescompany.doofplus.platform.manufacturing.domain.model.aggregates;
 
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.CreateProductionOrderCommand;
+import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.RejectProductionOrderCommand;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.UpdateOperationCommand;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.entities.Operation;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.valueobjects.ProductionOrderStatus;
@@ -31,6 +32,10 @@ public class ProductionOrder extends AbstractDomainAggregateRoot<ProductionOrder
     private ProductionOrderStatus status;
     private LocalDateTime plannedStart;
     private LocalDateTime plannedEnd;
+    /**
+     * Why the order was rejected, or {@code null} when it was not.
+     */
+    private String rejectionReason;
     private final List<Operation> operations = new ArrayList<>();
 
     private ProductionOrder() {
@@ -65,7 +70,8 @@ public class ProductionOrder extends AbstractDomainAggregateRoot<ProductionOrder
     public static ProductionOrder reconstitute(Long id, String code, Long masterFormulaId, String productCode,
                                                String batchCode, String line, BigDecimal plannedQuantity,
                                                ProductionOrderStatus status, LocalDateTime plannedStart,
-                                               LocalDateTime plannedEnd, List<Operation> operations) {
+                                               LocalDateTime plannedEnd, String rejectionReason,
+                                               List<Operation> operations) {
         var order = new ProductionOrder();
         order.id = id;
         order.code = code;
@@ -77,6 +83,7 @@ public class ProductionOrder extends AbstractDomainAggregateRoot<ProductionOrder
         order.status = status;
         order.plannedStart = plannedStart;
         order.plannedEnd = plannedEnd;
+        order.rejectionReason = rejectionReason;
         if (operations != null) order.operations.addAll(operations);
         return order;
     }
@@ -94,10 +101,25 @@ public class ProductionOrder extends AbstractDomainAggregateRoot<ProductionOrder
             case APPROVED -> newStatus == ProductionOrderStatus.IN_PROGRESS;
             case IN_PROGRESS -> newStatus == ProductionOrderStatus.ON_HOLD || newStatus == ProductionOrderStatus.COMPLETED;
             case ON_HOLD -> newStatus == ProductionOrderStatus.IN_PROGRESS;
-            case COMPLETED -> false;
+            case COMPLETED, REJECTED -> false;
         };
         if (!allowed) throw new IllegalStateException("manufacturing.error.order.transition.invalid");
         this.status = newStatus;
+    }
+
+    /**
+     * Rejects a planned order with its reason, so that no batch is produced from it. A rejected order cannot be
+     * approved or started.
+     *
+     * @param command the order and the reason
+     * @throws IllegalStateException when the order is no longer planned
+     */
+    public void reject(RejectProductionOrderCommand command) {
+        if (status != ProductionOrderStatus.PLANNED) {
+            throw new IllegalStateException("manufacturing.error.order.rejection.notPlanned");
+        }
+        this.status = ProductionOrderStatus.REJECTED;
+        this.rejectionReason = command.reason();
     }
 
     /**
