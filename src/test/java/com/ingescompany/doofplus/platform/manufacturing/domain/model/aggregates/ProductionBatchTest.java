@@ -5,6 +5,7 @@ import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.Cr
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.ReleaseBatchCommand;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.RegisterIncidentCommand;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.UpdateBatchProgressCommand;
+import com.ingescompany.doofplus.platform.manufacturing.domain.model.events.IncidentRegisteredEvent;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.valueobjects.*;
 import org.junit.jupiter.api.Test;
 
@@ -99,5 +100,32 @@ class ProductionBatchTest {
                 .hasMessage("manufacturing.error.batch.progress.invalid");
         assertThatThrownBy(() -> new UpdateBatchProgressCommand(1L, -1))
                 .hasMessage("manufacturing.error.batch.progress.invalid");
+    }
+
+    @Test
+    void anIncidentShouldPublishTheEventWithTheBatchAndTheCodeOfItsOrder() {
+        var batch = batch();
+
+        batch.registerIncident(new RegisterIncidentCommand(1L, "Seal failure", IncidentSeverity.MAJOR), "PO-26041");
+
+        assertThat(batch.domainEvents()).singleElement().isInstanceOfSatisfying(IncidentRegisteredEvent.class, event -> {
+            assertThat(event.batchNumber()).isEqualTo("B-26041");
+            assertThat(event.productionOrderCode()).isEqualTo("PO-26041");
+            assertThat(event.description()).isEqualTo("Seal failure");
+            assertThat(event.severity()).isEqualTo("MAJOR");
+            assertThat(event.recordedAt()).isEqualTo(batch.getIncidents().getLast().getRecordedAt());
+        });
+    }
+
+    @Test
+    void anIncidentWithoutAKnownOrderShouldStillPublishTheEvent() {
+        var batch = batch();
+
+        batch.registerIncident(new RegisterIncidentCommand(1L, "Leak", IncidentSeverity.CRITICAL));
+
+        assertThat(batch.domainEvents()).singleElement().isInstanceOfSatisfying(IncidentRegisteredEvent.class, event -> {
+            assertThat(event.productionOrderCode()).isNull();
+            assertThat(event.severity()).isEqualTo("CRITICAL");
+        });
     }
 }
