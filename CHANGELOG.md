@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ManufacturingContextFacade`: other bounded contexts check whether a batch exists and read its status and the code of its production order by batch number.
 - US57: `POST /api/v1/production-orders/{id}/rejections` rejects a planned production order with its reason (400 without a reason, 404 for an unknown order, 409 when the order is no longer planned). The order is `REJECTED`, keeps `rejectionReason` and can no longer be approved or started.
 - Subscriptions checks through `OrganizationsContextFacade` that the organization exists: `POST /api/v1/subscriptions` answers 404 for an unknown organization.
+- `EmailService` in shared, implemented with the SendGrid Mail Send API (`SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL`). Without the key, the emails are only logged.
+- `SubscriptionsContextFacade`: other bounded contexts read the user limit of the plan of the current subscription of an organization (0 when unlimited or without a current subscription).
 
 ### Changed
 - The OpenAPI document no longer lists only `http://localhost:8080`: the API honors the `X-Forwarded-*` headers of the hosting proxy, so the deployed Swagger UI calls its own https URL.
