@@ -153,6 +153,10 @@ public class Deviation extends AbstractDomainAggregateRoot<Deviation> {
      * @throws IllegalArgumentException with a message key when a required value is blank
      */
     public void update(UpdateDeviationCommand command) {
+        if (this.status == DeviationStatus.CLOSED && command.status() != DeviationStatus.CLOSED) {
+            throw new IllegalStateException("quality.deviation.error.closed");
+        }
+
         apply(command.code(), command.title(), command.batchCode(), command.orderCode(), command.summary(), command.classification(), command.containment(), command.severity(), command.likelihood(), command.detectability(), command.status(), command.rootCause(), command.capaCode(), command.reportedBy(), command.reportedAt(), command.owner(), command.dueAt());
     }
 
@@ -176,5 +180,15 @@ public class Deviation extends AbstractDomainAggregateRoot<Deviation> {
         this.reportedAt = reportedAt;
         this.owner = owner == null ? "" : owner.trim();
         this.dueAt = dueAt;
+
+        if (this.status == DeviationStatus.CLOSED && this.rootCause.isBlank()) {
+            throw new IllegalStateException("quality.deviation.error.closure.rootCauseRequired");
+        }
+
+        if (this.status == DeviationStatus.CLOSED
+                && (this.classification == Classification.MAJOR || this.classification == Classification.CRITICAL)
+                && this.capaCode.isBlank()) {
+            throw new IllegalStateException("quality.deviation.error.closure.capaRequired");
+        }
     }
 }
