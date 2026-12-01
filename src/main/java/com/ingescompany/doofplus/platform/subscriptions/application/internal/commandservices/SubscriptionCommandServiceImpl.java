@@ -4,13 +4,11 @@ import com.ingescompany.doofplus.platform.subscriptions.application.commandservi
 import com.ingescompany.doofplus.platform.subscriptions.application.internal.outboundservices.acl.ExternalOrganizationService;
 import com.ingescompany.doofplus.platform.subscriptions.application.internal.outboundservices.paymentgateway.PaymentGateway;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.aggregates.Subscription;
-import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.ActivateSubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.CancelSubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.ChangeSubscriptionPlanCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.CreateSubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.PaySubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.entities.Payment;
-import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.RenewSubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.valueobjects.SubscriptionStatus;
 import com.ingescompany.doofplus.platform.subscriptions.domain.repositories.PlanRepository;
 import com.ingescompany.doofplus.platform.subscriptions.domain.repositories.SubscriptionRepository;
@@ -119,23 +117,7 @@ public class SubscriptionCommandServiceImpl implements SubscriptionCommandServic
         return Result.success(paidSubscription);
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    @Transactional
-    public Result<Subscription, ApplicationError> handle(ActivateSubscriptionCommand command) {
-        return transition(command.subscriptionId(), Subscription::activate);
-    }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    @Transactional
-    public Result<Subscription, ApplicationError> handle(RenewSubscriptionCommand command) {
-        return transition(command.subscriptionId(), Subscription::renew);
-    }
 
     @Override
     @Transactional

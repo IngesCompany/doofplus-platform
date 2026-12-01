@@ -3,7 +3,6 @@ package com.ingescompany.doofplus.platform.subscriptions.application.internal.co
 import com.ingescompany.doofplus.platform.subscriptions.application.internal.outboundservices.acl.ExternalOrganizationService;
 import com.ingescompany.doofplus.platform.subscriptions.application.internal.outboundservices.paymentgateway.PaymentGateway;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.aggregates.Subscription;
-import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.ActivateSubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.CancelSubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.ChangeSubscriptionPlanCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.CreateSubscriptionCommand;
@@ -123,22 +122,12 @@ class SubscriptionCommandServiceImplTest {
     }
 
     @Test
-    void activateShouldFailWhenTheSubscriptionDoesNotExist() {
+    void cancelShouldFailWhenTheSubscriptionDoesNotExist() {
         when(subscriptionRepository.findById(9L)).thenReturn(Optional.empty());
 
-        var result = service.handle(new ActivateSubscriptionCommand(9L));
+        var result = service.handle(new CancelSubscriptionCommand(9L));
 
         assertThat(error(result).code()).isEqualTo("SUBSCRIPTION_NOT_FOUND");
-    }
-
-    @Test
-    void activateShouldSaveTheActiveSubscription() {
-        when(subscriptionRepository.findById(1L)).thenReturn(Optional.of(new Subscription(createCommand())));
-        when(subscriptionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-
-        var result = service.handle(new ActivateSubscriptionCommand(1L));
-
-        assertThat(result.toOptional().orElseThrow().getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
     }
 
     @Test
