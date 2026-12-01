@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Subscriptions checks through `OrganizationsContextFacade` that the organization exists: `POST /api/v1/subscriptions` answers 404 for an unknown organization.
 
 ### Changed
+- The OpenAPI document no longer lists only `http://localhost:8080`: the API honors the `X-Forwarded-*` headers of the hosting proxy, so the deployed Swagger UI calls its own https URL.
 - **Breaking:** the sub-resources that record an event are plural nouns: production batches `POST /executions`, `/resumptions`, `/closures` and `/distribution-releases`; batch releases `POST /approvals` and `/rejections`; raw material lots `POST /inspections` (was `PUT /inspection`), `/approvals`, `/rejections` and `/allocations`; master formulas `POST /approvals`; subscriptions `POST /activations` and `/cancellations`.
 - `PUT /subscriptions/{id}/plan`, `PUT /production-orders/{id}/status` and `PATCH /production-batches/{id}/progress` stay singular: each resource has only one plan, status or progress, which is updated in place.
 
