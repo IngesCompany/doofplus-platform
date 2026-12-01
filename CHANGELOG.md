@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ManufacturingContextFacade`: other bounded contexts check whether a batch exists and read its status and the code of its production order by batch number.
 - US57: `POST /api/v1/production-orders/{id}/rejections` rejects a planned production order with its reason (400 without a reason, 404 for an unknown order, 409 when the order is no longer planned). The order is `REJECTED`, keeps `rejectionReason` and can no longer be approved or started.
 - Subscriptions checks through `OrganizationsContextFacade` that the organization exists: `POST /api/v1/subscriptions` answers 404 for an unknown organization.
+- Quality: deviations can only be closed with a root cause; major and critical deviations also require a CAPA, and closed deviations cannot be reopened.
+- `QualityContextFacade`: Manufacturing can check whether a batch has unresolved deviations (open or submitted).
 
 ### Changed
 - The OpenAPI document no longer lists only `http://localhost:8080`: the API honors the `X-Forwarded-*` headers of the hosting proxy, so the deployed Swagger UI calls its own https URL.
