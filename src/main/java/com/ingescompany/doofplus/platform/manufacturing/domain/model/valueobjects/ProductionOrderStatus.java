@@ -23,5 +23,9 @@ public enum ProductionOrderStatus {
     /**
      * Finished.
      */
-    COMPLETED
+    COMPLETED,
+    /**
+     * Rejected while planned, with its reason: it is never produced.
+     */
+    REJECTED
 }
