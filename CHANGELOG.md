@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - US57: `POST /api/v1/production-orders/{id}/rejections` rejects a planned production order with its reason (400 without a reason, 404 for an unknown order, 409 when the order is no longer planned). The order is `REJECTED`, keeps `rejectionReason` and can no longer be approved or started.
 
 ### Changed
+- The OpenAPI document no longer lists only `http://localhost:8080`: the API honors the `X-Forwarded-*` headers of the hosting proxy, so the deployed Swagger UI calls its own https URL.
 - **Breaking:** the sub-resources that record an event are plural nouns: production batches `POST /executions`, `/resumptions`, `/closures` and `/distribution-releases`; batch releases `POST /approvals` and `/rejections`; raw material lots `POST /inspections` (was `PUT /inspection`), `/approvals`, `/rejections` and `/allocations`; master formulas `POST /approvals`; subscriptions `POST /activations` and `/cancellations`.
 - `PUT /subscriptions/{id}/plan`, `PUT /production-orders/{id}/status` and `PATCH /production-batches/{id}/progress` stay singular: each resource has only one plan, status or progress, which is updated in place.
 
