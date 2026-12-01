@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Calibration and maintenance history of each piece of equipment.
 - Manufacturing publishes `IncidentRegisteredEvent` (batch, production order, description, severity and time) when an incident is registered on a production batch.
 - `ManufacturingContextFacade`: other bounded contexts check whether a batch exists and read its status and the code of its production order by batch number.
+- US57: `POST /api/v1/production-orders/{id}/rejections` rejects a planned production order with its reason (400 without a reason, 404 for an unknown order, 409 when the order is no longer planned). The order is `REJECTED`, keeps `rejectionReason` and can no longer be approved or started.
 
 ### Changed
 - **Breaking:** the sub-resources that record an event are plural nouns: production batches `POST /executions`, `/resumptions`, `/closures` and `/distribution-releases`; batch releases `POST /approvals` and `/rejections`; raw material lots `POST /inspections` (was `PUT /inspection`), `/approvals`, `/rejections` and `/allocations`; master formulas `POST /approvals`; subscriptions `POST /activations` and `/cancellations`.

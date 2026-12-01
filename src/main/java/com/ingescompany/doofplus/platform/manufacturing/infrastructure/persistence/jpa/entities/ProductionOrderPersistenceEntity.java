@@ -53,6 +53,9 @@ public class ProductionOrderPersistenceEntity extends AuditableAbstractPersisten
     @Column(name = "planned_end")
     private LocalDateTime plannedEnd;
 
+    @Column(name = "rejection_reason", length = 500)
+    private String rejectionReason;
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @Fetch(FetchMode.SUBSELECT)
     @JoinColumn(name = "production_order_id", nullable = false)

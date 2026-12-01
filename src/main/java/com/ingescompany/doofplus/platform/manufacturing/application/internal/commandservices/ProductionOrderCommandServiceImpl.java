@@ -4,6 +4,7 @@ import com.ingescompany.doofplus.platform.manufacturing.application.commandservi
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.aggregates.ProductionOrder;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.ChangeProductionOrderStatusCommand;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.CreateProductionOrderCommand;
+import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.RejectProductionOrderCommand;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.UpdateOperationCommand;
 import com.ingescompany.doofplus.platform.manufacturing.domain.repositories.MasterFormulaRepository;
 import com.ingescompany.doofplus.platform.manufacturing.domain.repositories.ProductionOrderRepository;
@@ -52,6 +53,21 @@ public class ProductionOrderCommandServiceImpl implements ProductionOrderCommand
         }
         try {
             order.get().changeStatus(command.status());
+        } catch (IllegalStateException e) {
+            return Result.failure(ApplicationError.invalidState("ProductionOrder", e.getMessage()));
+        }
+        return Result.success(productionOrderRepository.save(order.get()));
+    }
+
+    @Override
+    @Transactional
+    public Result<ProductionOrder, ApplicationError> handle(RejectProductionOrderCommand command) {
+        var order = productionOrderRepository.findById(command.productionOrderId());
+        if (order.isEmpty()) {
+            return Result.failure(ApplicationError.notFound("ProductionOrder", command.productionOrderId().toString()));
+        }
+        try {
+            order.get().reject(command);
         } catch (IllegalStateException e) {
             return Result.failure(ApplicationError.invalidState("ProductionOrder", e.getMessage()));
         }

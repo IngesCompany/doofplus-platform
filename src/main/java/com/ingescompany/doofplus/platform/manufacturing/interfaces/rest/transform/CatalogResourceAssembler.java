@@ -71,6 +71,10 @@ public final class CatalogResourceAssembler {
                 toEnum(ProductionOrderStatus.class, resource.status(), "manufacturing.error.order.status.invalid"));
     }
 
+    public static RejectProductionOrderCommand toCommand(Long orderId, RejectProductionOrderResource resource) {
+        return new RejectProductionOrderCommand(orderId, resource == null ? null : resource.reason());
+    }
+
     public static UpdateOperationCommand toCommand(Long orderId, Integer sequence, UpdateOperationResource resource) {
         return new UpdateOperationCommand(orderId, sequence, resource.progress(),
                 toEnum(OperationStatus.class, resource.status(), "manufacturing.error.order.operationStatus.invalid"),
@@ -85,7 +89,8 @@ public final class CatalogResourceAssembler {
                         .map(operation -> new OperationResource(operation.getId(), operation.getSequence(),
                                 operation.getName(), operation.getEquipment(), operation.getProgress(),
                                 operation.getStatus().name(), operation.getReference()))
-                        .toList());
+                        .toList(),
+                order.getRejectionReason());
     }
 
     // ---------- raw material lots ----------
