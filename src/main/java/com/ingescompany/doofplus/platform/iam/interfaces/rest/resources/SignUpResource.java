@@ -21,7 +21,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(name = "SignUpRequest", description = "Data to register a user of an organization")
 public record SignUpResource(
     @Schema(example = "elena.paz@andinos.com.pe") String email,
-    @Schema(minLength = 8) String password,
+    @Schema(minLength = 8, example = "Andinos#2026qa") String password,
     @Schema(example = "Elena Paz") String fullName,
     @Schema(example = "qa-specialist") String role,
     @Schema(example = "qa", allowableValues = {"qa", "production", "administration"}) String environment,
@@ -31,6 +31,6 @@ public record SignUpResource(
     @Schema(example = "1") Long organizationId,
     @Schema(example = "Laboratorios Andinos") String organizationName,
     @Schema(example = "Ate plant") String plant,
-    @Schema(nullable = true) String twoFactorCode
+    @Schema(nullable = true, example = "482913") String twoFactorCode
 ) {
 }

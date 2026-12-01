@@ -6,15 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [3.0.0] - 2026-12-01
 ### Added
+- OpenAPI: every request body documents an example for each field (61 operations), taken from the demo data, so Swagger UI fills a valid request for each endpoint.
 - Calibration and maintenance history of each piece of equipment.
 - Manufacturing publishes `IncidentRegisteredEvent` (batch, production order, description, severity and time) when an incident is registered on a production batch.
 - `ManufacturingContextFacade`: other bounded contexts check whether a batch exists and read its status and the code of its production order by batch number.
 - US57: `POST /api/v1/production-orders/{id}/rejections` rejects a planned production order with its reason (400 without a reason, 404 for an unknown order, 409 when the order is no longer planned). The order is `REJECTED`, keeps `rejectionReason` and can no longer be approved or started.
+- Subscriptions checks through `OrganizationsContextFacade` that the organization exists: `POST /api/v1/subscriptions` answers 404 for an unknown organization.
+- `EmailService` in shared, implemented with the SendGrid Mail Send API (`SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL`). Without the key, the emails are only logged.
+- `SubscriptionsContextFacade`: other bounded contexts read the user limit of the plan of the current subscription of an organization (0 when unlimited or without a current subscription).
+- `QualityContextFacade`: Manufacturing can check whether a batch has unresolved deviations (open or submitted).
 
 ### Changed
-- **Breaking:** the sub-resources that record an event are plural nouns: production batches `POST /executions`, `/resumptions`, `/closures` and `/distribution-releases`; batch releases `POST /approvals` and `/rejections`; raw material lots `POST /inspections` (was `PUT /inspection`), `/approvals`, `/rejections` and `/allocations`; master formulas `POST /approvals`; subscriptions `POST /activations` and `/cancellations`.
+- The OpenAPI document no longer lists only `http://localhost:8080`: the API honors the `X-Forwarded-*` headers of the hosting proxy, so the deployed Swagger UI calls its own https URL.
+- **Breaking:** the sub-resources that record an event are plural nouns: production batches `POST /executions`, `/resumptions`, `/closures` and `/distribution-releases`; batch releases `POST /approvals` and `/rejections`; raw material lots `POST /inspections` (was `PUT /inspection`), `/approvals`, `/rejections` and `/allocations`; master formulas `POST /approvals`; subscriptions `POST /cancellations`.
 - `PUT /subscriptions/{id}/plan`, `PUT /production-orders/{id}/status` and `PATCH /production-batches/{id}/progress` stay singular: each resource has only one plan, status or progress, which is updated in place.
+- The plan catalog (Standard Lab and Enterprise, with their prices and limits) is loaded when the platform starts; existing plans are kept.
+- Subscriptions: paying, changing the plan, cancelling and reading a subscription are only for the administrator of its laboratory (403 for any other user). Creating a subscription stays public for the registration of a new laboratory.
+- Subscriptions: `renew()` fails when the subscription has no paid period.
+- Quality: deviations can only be closed with a root cause; major and critical deviations also require a CAPA, and closed deviations cannot be reopened.
+- A path that no endpoint serves answers 404 instead of 500.
+
+### Removed
+- **Breaking:** `POST /api/v1/subscriptions/{id}/activations` and `/renewals`. A subscription is activated or renewed only by an approved payment (`POST /api/v1/subscriptions/{id}/payments`).
+- **Breaking:** `POST /api/v1/plans`. The plans are the fixed catalog of DoofPlus.
 
 ## [2.0.1] - 2026-11-27
 ### Security

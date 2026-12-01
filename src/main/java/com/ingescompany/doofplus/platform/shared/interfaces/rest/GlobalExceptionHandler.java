@@ -11,6 +11,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
@@ -160,6 +161,19 @@ public class GlobalExceptionHandler {
                 "request-body",
                 resolveMessageOrDefault("validation.request.body.unreadable", "The request body is not valid JSON")
         );
+        return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(applicationError);
+    }
+
+    /**
+     * Handles a request to a path that no endpoint serves.
+     * Maps to 404 instead of the generic unexpected error.
+     *
+     * @param ex the exception raised for the unknown path
+     * @return error response with NOT_FOUND status
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ProblemDetail> handleNoResourceFound(NoResourceFoundException ex) {
+        var applicationError = ApplicationError.notFound("Resource", "/" + ex.getResourcePath());
         return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(applicationError);
     }
 

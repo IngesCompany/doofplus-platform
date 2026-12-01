@@ -8,12 +8,10 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
-import io.swagger.v3.oas.models.servers.Server;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.List;
 
 /**
  * Configures the OpenAPI specification exposed by the platform.
@@ -57,13 +55,6 @@ public class OpenApiConfiguration {
                 .externalDocs(new ExternalDocumentation()
                         .description("DoofPlus project report")
                         .url("https://github.com/IngesCompany/doofplus-report"));
-
-        // Add server configurations
-        openApi.servers(List.of(
-                new Server()
-                        .url("http://localhost:8080")
-                        .description("Local Development Environment")
-        ));
 
         // Add a security scheme
         final String securitySchemeName = "bearerAuth";
