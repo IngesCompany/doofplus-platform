@@ -71,6 +71,17 @@ public class ProductionOrdersController {
     }
 
     /**
+     * Rejects a planned production order with its reason (US57).
+     */
+    @PostMapping("/{productionOrderId}/rejections")
+    @Operation(summary = "Reject a planned production order with its reason")
+    public ResponseEntity<?> rejectProductionOrder(@PathVariable Long productionOrderId,
+                                                   @RequestBody RejectProductionOrderResource resource) {
+        var result = commandService.handle(CatalogResourceAssembler.toCommand(productionOrderId, resource));
+        return ResponseEntityAssembler.toResponseEntityFromResult(result, CatalogResourceAssembler::toResource, HttpStatus.OK);
+    }
+
+    /**
      * Records the progress of an operation.
      */
     @PutMapping("/{productionOrderId}/operations/{sequence}")

@@ -1,6 +1,7 @@
 package com.ingescompany.doofplus.platform.subscriptions.application.internal.commandservices;
 
 import com.ingescompany.doofplus.platform.subscriptions.application.commandservices.SubscriptionCommandService;
+import com.ingescompany.doofplus.platform.subscriptions.application.internal.outboundservices.acl.ExternalOrganizationService;
 import com.ingescompany.doofplus.platform.subscriptions.application.internal.outboundservices.paymentgateway.PaymentGateway;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.aggregates.Subscription;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.ActivateSubscriptionCommand;
@@ -36,12 +37,15 @@ public class SubscriptionCommandServiceImpl implements SubscriptionCommandServic
     private final SubscriptionRepository subscriptionRepository;
     private final PlanRepository planRepository;
     private final PaymentGateway paymentGateway;
+    private final ExternalOrganizationService externalOrganizationService;
 
     public SubscriptionCommandServiceImpl(SubscriptionRepository subscriptionRepository, PlanRepository planRepository,
-                                          PaymentGateway paymentGateway) {
+                                          PaymentGateway paymentGateway,
+                                          ExternalOrganizationService externalOrganizationService) {
         this.subscriptionRepository = subscriptionRepository;
         this.planRepository = planRepository;
         this.paymentGateway = paymentGateway;
+        this.externalOrganizationService = externalOrganizationService;
     }
 
     /**
@@ -53,6 +57,10 @@ public class SubscriptionCommandServiceImpl implements SubscriptionCommandServic
         if (!planRepository.existsById(command.planId())) {
             log.warn("Plan not found: planId={}", command.planId());
             return Result.failure(ApplicationError.notFound("Plan", command.planId().toString()));
+        }
+        if (!externalOrganizationService.existsOrganization(command.organizationId())) {
+            log.warn("Organization not found: organizationId={}", command.organizationId().value());
+            return Result.failure(ApplicationError.notFound("Organization", command.organizationId().value().toString()));
         }
         if (subscriptionRepository.existsByOrganizationIdAndStatusIn(command.organizationId(), CURRENT_STATUSES)) {
             log.warn("Organization already subscribed: organizationId={}", command.organizationId().value());
