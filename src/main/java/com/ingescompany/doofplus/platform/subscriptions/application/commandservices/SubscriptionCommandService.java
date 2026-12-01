@@ -1,12 +1,10 @@
 package com.ingescompany.doofplus.platform.subscriptions.application.commandservices;
 
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.aggregates.Subscription;
-import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.ActivateSubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.CancelSubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.ChangeSubscriptionPlanCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.CreateSubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.PaySubscriptionCommand;
-import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.RenewSubscriptionCommand;
 import com.ingescompany.doofplus.platform.shared.application.result.ApplicationError;
 import com.ingescompany.doofplus.platform.shared.application.result.Result;
 
@@ -35,21 +33,7 @@ public interface SubscriptionCommandService {
      */
     Result<Subscription, ApplicationError> handle(PaySubscriptionCommand command);
 
-    /**
-     * Handles the activation of a pending subscription once the payment is authorized (US52).
-     *
-     * @param command activate command
-     * @return the active subscription, or a failure when it does not exist or is not pending
-     */
-    Result<Subscription, ApplicationError> handle(ActivateSubscriptionCommand command);
 
-    /**
-     * Handles the renewal of an active subscription for one more billing period (US53).
-     *
-     * @param command renew command
-     * @return the renewed subscription, or a failure when it does not exist or is not active
-     */
-    Result<Subscription, ApplicationError> handle(RenewSubscriptionCommand command);
 
     /**
      * Handles the cancellation of an active subscription (US53).

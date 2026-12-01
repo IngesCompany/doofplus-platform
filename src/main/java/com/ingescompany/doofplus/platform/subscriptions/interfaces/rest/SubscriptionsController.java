@@ -1,14 +1,13 @@
 package com.ingescompany.doofplus.platform.subscriptions.interfaces.rest;
 
 import com.ingescompany.doofplus.platform.subscriptions.application.commandservices.SubscriptionCommandService;
+import com.ingescompany.doofplus.platform.subscriptions.application.internal.outboundservices.acl.ExternalIamService;
 import com.ingescompany.doofplus.platform.subscriptions.application.queryservices.SubscriptionQueryService;
-import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.ActivateSubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.CancelSubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.ChangeSubscriptionPlanCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.valueobjects.BillingCycle;
 import com.ingescompany.doofplus.platform.subscriptions.interfaces.rest.resources.ChangeSubscriptionPlanResource;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.PaySubscriptionCommand;
-import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.RenewSubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.queries.GetAllSubscriptionsByOrganizationIdQuery;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.queries.GetSubscriptionByIdQuery;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.valueobjects.OrganizationId;
@@ -33,13 +32,20 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Optional;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
 /**
  * Inbound service in the interface layer for subscriptions.
  * POST operations delegate to {@link SubscriptionCommandService}; GET operations delegate to {@link SubscriptionQueryService}.
+ * Only the creation is public (registration of a new laboratory): every other operation is for the administrator of the
+ * laboratory that owns the subscription (US51 to US53), and answers 403 for any other user.
+ * A subscription is activated or renewed only by an approved payment ({@code POST /{id}/payments}).
  *
  * @since 1.0
  */
@@ -48,13 +54,19 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 @RequestMapping(value = "/api/v1/subscriptions", produces = APPLICATION_JSON_VALUE)
 @Tag(name = "Subscriptions", description = "Endpoints for subscriptions")
 public class SubscriptionsController {
+    private static final String ADMINISTRATOR_AUTHORITY = "ROLE_ADMINISTRATOR";
+    private static final String NOT_OWN_SUBSCRIPTION = "subscription.error.notOwnOrganization";
+
     private final SubscriptionCommandService subscriptionCommandService;
     private final SubscriptionQueryService subscriptionQueryService;
+    private final ExternalIamService externalIamService;
 
     public SubscriptionsController(SubscriptionCommandService subscriptionCommandService,
-                                   SubscriptionQueryService subscriptionQueryService) {
+                                   SubscriptionQueryService subscriptionQueryService,
+                                   ExternalIamService externalIamService) {
         this.subscriptionCommandService = subscriptionCommandService;
         this.subscriptionQueryService = subscriptionQueryService;
+        this.externalIamService = externalIamService;
     }
 
     /**
@@ -91,6 +103,8 @@ public class SubscriptionsController {
      */
     @Operation(summary = "Pay a subscription", description = "Charges the plan price with Niubiz; an approved payment activates a PENDING subscription or renews an ACTIVE one")
     @ApiResponses(value = {
+            @ApiResponse(responseCode = "403", description = "Forbidden - only the administrator of the laboratory of the subscription",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "200", description = "Payment approved",
                     content = @Content(schema = @Schema(implementation = SubscriptionResource.class))),
             @ApiResponse(responseCode = "400", description = "Bad request",
@@ -107,31 +121,12 @@ public class SubscriptionsController {
     @PostMapping("{id}/payments")
     public ResponseEntity<?> paySubscription(@PathVariable Long id, @Valid @RequestBody PaySubscriptionResource resource) {
         log.debug("POST /api/v1/subscriptions/{}/payments", id);
+        var rejection = rejectUnlessOwnSubscription(id);
+        if (rejection.isPresent()) return rejection.get();
         var result = subscriptionCommandService.handle(new PaySubscriptionCommand(id, resource.cardToken()));
         return ResponseEntityAssembler.toResponseEntityFromResult(result, SubscriptionResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.OK);
     }
 
-    /**
-     * Activates a pending subscription once the payment is authorized (US52).
-     *
-     * @param id Subscription ID
-     * @return the active subscription, not found, or 409 when it is not pending
-     */
-    @Operation(summary = "Activate a subscription", description = "Activates a PENDING subscription once the payment is authorized")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Subscription activated",
-                    content = @Content(schema = @Schema(implementation = SubscriptionResource.class))),
-            @ApiResponse(responseCode = "404", description = "Subscription not found",
-                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
-            @ApiResponse(responseCode = "409", description = "Conflict - the subscription is not pending",
-                    content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    })
-    @PostMapping("{id}/activations")
-    public ResponseEntity<?> activateSubscription(@PathVariable Long id) {
-        log.debug("POST /api/v1/subscriptions/{}/activation", id);
-        var result = subscriptionCommandService.handle(new ActivateSubscriptionCommand(id));
-        return ResponseEntityAssembler.toResponseEntityFromResult(result, SubscriptionResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.OK);
-    }
 
     /**
      * Changes the plan and the billing cycle of a pending or active subscription (US53).
@@ -142,6 +137,8 @@ public class SubscriptionsController {
      */
     @Operation(summary = "Change the plan of a subscription", description = "Changes the plan and the billing cycle of a PENDING or ACTIVE subscription; the new price is charged in the next payment")
     @ApiResponses(value = {
+            @ApiResponse(responseCode = "403", description = "Forbidden - only the administrator of the laboratory of the subscription",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "200", description = "Plan changed",
                     content = @Content(schema = @Schema(implementation = SubscriptionResource.class))),
             @ApiResponse(responseCode = "400", description = "Invalid plan or billing cycle",
@@ -154,32 +151,13 @@ public class SubscriptionsController {
     @PutMapping("{id}/plan")
     public ResponseEntity<?> changeSubscriptionPlan(@PathVariable Long id, @Valid @RequestBody ChangeSubscriptionPlanResource resource) {
         log.debug("PUT /api/v1/subscriptions/{}/plan", id);
+        var rejection = rejectUnlessOwnSubscription(id);
+        if (rejection.isPresent()) return rejection.get();
         var command = new ChangeSubscriptionPlanCommand(id, resource.planId(), BillingCycle.valueOf(resource.billingCycle()));
         var result = subscriptionCommandService.handle(command);
         return ResponseEntityAssembler.toResponseEntityFromResult(result, SubscriptionResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.OK);
     }
 
-    /**
-     * Renews an active subscription for one more billing period (US53).
-     *
-     * @param id Subscription ID
-     * @return the renewed subscription, not found, or 409 when it is not active
-     */
-    @Operation(summary = "Renew a subscription", description = "Extends an ACTIVE subscription for one more billing period")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Subscription renewed",
-                    content = @Content(schema = @Schema(implementation = SubscriptionResource.class))),
-            @ApiResponse(responseCode = "404", description = "Subscription not found",
-                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
-            @ApiResponse(responseCode = "409", description = "Conflict - the subscription is not active",
-                    content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    })
-    @PostMapping("{id}/renewals")
-    public ResponseEntity<?> renewSubscription(@PathVariable Long id) {
-        log.debug("POST /api/v1/subscriptions/{}/renewals", id);
-        var result = subscriptionCommandService.handle(new RenewSubscriptionCommand(id));
-        return ResponseEntityAssembler.toResponseEntityFromResult(result, SubscriptionResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.OK);
-    }
 
     /**
      * Cancels an active subscription (US53).
@@ -189,6 +167,8 @@ public class SubscriptionsController {
      */
     @Operation(summary = "Cancel a subscription", description = "Cancels an ACTIVE subscription; the access stays until the end of the paid period")
     @ApiResponses(value = {
+            @ApiResponse(responseCode = "403", description = "Forbidden - only the administrator of the laboratory of the subscription",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "200", description = "Subscription cancelled",
                     content = @Content(schema = @Schema(implementation = SubscriptionResource.class))),
             @ApiResponse(responseCode = "404", description = "Subscription not found",
@@ -199,6 +179,8 @@ public class SubscriptionsController {
     @PostMapping("{id}/cancellations")
     public ResponseEntity<?> cancelSubscription(@PathVariable Long id) {
         log.debug("POST /api/v1/subscriptions/{}/cancellation", id);
+        var rejection = rejectUnlessOwnSubscription(id);
+        if (rejection.isPresent()) return rejection.get();
         var result = subscriptionCommandService.handle(new CancelSubscriptionCommand(id));
         return ResponseEntityAssembler.toResponseEntityFromResult(result, SubscriptionResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.OK);
     }
@@ -211,6 +193,8 @@ public class SubscriptionsController {
      */
     @Operation(summary = "Get a subscription by ID", description = "Gets a subscription by the provided ID")
     @ApiResponses(value = {
+            @ApiResponse(responseCode = "403", description = "Forbidden - only the administrator of the laboratory of the subscription",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "200", description = "Subscription found",
                     content = @Content(schema = @Schema(implementation = SubscriptionResource.class))),
             @ApiResponse(responseCode = "404", description = "Subscription not found",
@@ -219,11 +203,9 @@ public class SubscriptionsController {
     @GetMapping("{id}")
     public ResponseEntity<?> getSubscriptionById(@PathVariable Long id) {
         log.debug("GET /api/v1/subscriptions/{}", id);
+        var rejection = rejectUnlessOwnSubscription(id);
+        if (rejection.isPresent()) return rejection.get();
         var subscription = subscriptionQueryService.handle(new GetSubscriptionByIdQuery(id));
-        if (subscription.isEmpty()) {
-            return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(
-                    ApplicationError.notFound("Subscription", id.toString()));
-        }
         return ResponseEntity.ok(SubscriptionResourceFromEntityAssembler.toResourceFromEntity(subscription.get()));
     }
 
@@ -235,6 +217,8 @@ public class SubscriptionsController {
      */
     @Operation(summary = "Get subscriptions by organization", description = "Gets the subscriptions of the provided organization")
     @ApiResponses(value = {
+            @ApiResponse(responseCode = "403", description = "Forbidden - only the administrator of the laboratory of the subscription",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "200", description = "Subscriptions found",
                     content = @Content(array = @ArraySchema(schema = @Schema(implementation = SubscriptionResource.class)))),
             @ApiResponse(responseCode = "400", description = "Bad request",
@@ -249,8 +233,45 @@ public class SubscriptionsController {
             return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(
                     ApplicationError.validationError("organizationId", "organizationId must be greater than 0"));
         }
+        if (!isAdministratorOf(organizationId)) return forbidden();
         var subscriptions = subscriptionQueryService.handle(
                 new GetAllSubscriptionsByOrganizationIdQuery(new OrganizationId(organizationId)));
         return ResponseEntity.ok(subscriptions.stream().map(SubscriptionResourceFromEntityAssembler::toResourceFromEntity).toList());
+    }
+
+    /**
+     * Checks that the subscription exists and that the signed-in user is the administrator of its laboratory.
+     *
+     * @param id Subscription ID
+     * @return a 404 or 403 response, or empty when the subscription can be used
+     */
+    private Optional<ResponseEntity<?>> rejectUnlessOwnSubscription(Long id) {
+        var subscription = subscriptionQueryService.handle(new GetSubscriptionByIdQuery(id));
+        if (subscription.isEmpty()) {
+            return Optional.of(ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(
+                    ApplicationError.notFound("Subscription", id.toString())));
+        }
+        if (!isAdministratorOf(subscription.get().getOrganizationId().value())) return Optional.of(forbidden());
+        return Optional.empty();
+    }
+
+    /**
+     * Tells whether the signed-in user is an administrator of the given laboratory.
+     *
+     * @param organizationId the laboratory
+     * @return true when the user has the administrator role and belongs to that laboratory
+     */
+    private boolean isAdministratorOf(Long organizationId) {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || organizationId == null) return false;
+        var administrator = authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(ADMINISTRATOR_AUTHORITY::equals);
+        return administrator && organizationId.equals(externalIamService.fetchOrganizationIdByEmail(authentication.getName()));
+    }
+
+    private static ResponseEntity<?> forbidden() {
+        return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(
+                ApplicationError.forbidden("subscriptions", NOT_OWN_SUBSCRIPTION));
     }
 }
