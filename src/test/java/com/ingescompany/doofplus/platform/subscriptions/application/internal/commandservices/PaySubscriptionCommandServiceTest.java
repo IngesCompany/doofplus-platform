@@ -1,5 +1,6 @@
 package com.ingescompany.doofplus.platform.subscriptions.application.internal.commandservices;
 
+import com.ingescompany.doofplus.platform.subscriptions.application.internal.outboundservices.acl.ExternalOrganizationService;
 import com.ingescompany.doofplus.platform.subscriptions.application.internal.outboundservices.paymentgateway.PaymentGateway;
 import com.ingescompany.doofplus.platform.subscriptions.application.internal.outboundservices.paymentgateway.PaymentResult;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.aggregates.Plan;
@@ -35,12 +36,15 @@ class PaySubscriptionCommandServiceTest {
     private PlanRepository planRepository;
     @Mock
     private PaymentGateway paymentGateway;
+    @Mock
+    private ExternalOrganizationService externalOrganizationService;
 
     private SubscriptionCommandServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new SubscriptionCommandServiceImpl(subscriptionRepository, planRepository, paymentGateway);
+        service = new SubscriptionCommandServiceImpl(subscriptionRepository, planRepository, paymentGateway,
+                externalOrganizationService);
     }
 
     private static Subscription subscription(SubscriptionStatus status) {

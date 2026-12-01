@@ -1,5 +1,6 @@
 package com.ingescompany.doofplus.platform.subscriptions.application.internal.commandservices;
 
+import com.ingescompany.doofplus.platform.subscriptions.application.internal.outboundservices.acl.ExternalOrganizationService;
 import com.ingescompany.doofplus.platform.subscriptions.application.internal.outboundservices.paymentgateway.PaymentGateway;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.aggregates.Subscription;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.ActivateSubscriptionCommand;
@@ -33,12 +34,15 @@ class SubscriptionCommandServiceImplTest {
     private PlanRepository planRepository;
     @Mock
     private PaymentGateway paymentGateway;
+    @Mock
+    private ExternalOrganizationService externalOrganizationService;
 
     private SubscriptionCommandServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new SubscriptionCommandServiceImpl(subscriptionRepository, planRepository, paymentGateway);
+        service = new SubscriptionCommandServiceImpl(subscriptionRepository, planRepository, paymentGateway,
+                externalOrganizationService);
     }
 
     private static CreateSubscriptionCommand createCommand() {
@@ -61,8 +65,20 @@ class SubscriptionCommandServiceImplTest {
     }
 
     @Test
+    void createShouldFailWhenTheOrganizationDoesNotExist() {
+        when(planRepository.existsById(1L)).thenReturn(true);
+        when(externalOrganizationService.existsOrganization(any())).thenReturn(false);
+
+        var result = service.handle(createCommand());
+
+        assertThat(error(result).code()).isEqualTo("ORGANIZATION_NOT_FOUND");
+        verify(subscriptionRepository, never()).save(any());
+    }
+
+    @Test
     void createShouldFailWhenTheOrganizationIsAlreadySubscribed() {
         when(planRepository.existsById(1L)).thenReturn(true);
+        when(externalOrganizationService.existsOrganization(any())).thenReturn(true);
         when(subscriptionRepository.existsByOrganizationIdAndStatusIn(any(), anyCollection())).thenReturn(true);
 
         var result = service.handle(createCommand());
@@ -74,6 +90,7 @@ class SubscriptionCommandServiceImplTest {
     @Test
     void createShouldSaveAPendingSubscription() {
         when(planRepository.existsById(1L)).thenReturn(true);
+        when(externalOrganizationService.existsOrganization(any())).thenReturn(true);
         when(subscriptionRepository.existsByOrganizationIdAndStatusIn(any(), anyCollection())).thenReturn(false);
         when(subscriptionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
