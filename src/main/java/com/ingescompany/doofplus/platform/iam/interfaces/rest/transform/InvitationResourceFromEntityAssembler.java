@@ -19,6 +19,6 @@ public final class InvitationResourceFromEntityAssembler {
                 : DateTimeFormatter.ISO_INSTANT.format(invitation.getSentAt().toInstant(ZoneOffset.UTC));
         return new InvitationResource(invitation.getId(), invitation.getOrganizationId(), invitation.getFullName(),
                 invitation.getEmail(), invitation.getRole().toKey(), invitation.getFacility(), invitation.getNote(),
-                invitation.getStatus().name(), sentAt);
+                invitation.getStatus().name(), sentAt, invitation.getPrivilege());
     }
 }

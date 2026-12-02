@@ -9,7 +9,17 @@ package com.ingescompany.doofplus.platform.iam.domain.model.commands;
  * @param fullName       full name of the member
  * @param email          email that receives the invitation
  * @param note           optional note for the member
+ * @param privilege      privilege that the administrator grants (none, qa-release, read-only or no-final-release);
+ *                       blank means none
  */
 public record SendInvitationCommand(Long organizationId, String facility, String role, String fullName, String email,
-                                    String note) {
+                                    String note, String privilege) {
+
+    /**
+     * Invitation without a special privilege.
+     */
+    public SendInvitationCommand(Long organizationId, String facility, String role, String fullName, String email,
+                                 String note) {
+        this(organizationId, facility, role, fullName, email, note, null);
+    }
 }

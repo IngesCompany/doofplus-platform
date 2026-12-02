@@ -12,5 +12,8 @@ public record SendInvitationResource(
         @Schema(example = "oscar.ramos@andinos.com.pe") String email,
         @Schema(description = "Role key", example = "internal-auditor") String role,
         @Schema(example = "Ate manufacturing") String facility,
-        @Schema(example = "Audit of the batch records") String note) {
+        @Schema(example = "Audit of the batch records") String note,
+        @Schema(description = "Privilege granted to the member: none (default), qa-release (QA specialist or quality "
+                + "manager who signs the release of a batch), read-only or no-final-release", example = "read-only")
+        String privilege) {
 }
