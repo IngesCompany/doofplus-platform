@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- GMP rule of the release: `POST /api/v1/production-batches/{batchId}/distribution-releases` answers 422 and leaves the batch as it is while it has a deviation that is open or submitted. Manufacturing asks Quality through `ExternalQualityService` and `QualityContextFacade`; with every deviation dispositioned or closed, the batch is released as before.
 
 ## [3.2.0] - 2026-12-02
 ### Added
