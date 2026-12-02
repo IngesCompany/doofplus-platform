@@ -6,8 +6,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-### Changed
-- The default `CORS_ALLOWED_ORIGINS` and `WEB_APPLICATION_URL` include the Web Application deployed at `https://doofplus-webapp-open.web.app`.
 
 ## [3.1.1] - 2026-12-01
 ### Fixed
