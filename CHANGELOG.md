@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Niubiz test mode (`NIUBIZ_TEST_MODE`, on by default): without merchant credentials, the payment of a subscription is approved with a `TEST-` transaction, and the test card `denied-card-token` is declined, without calling Niubiz. With credentials, the charge always goes to Niubiz.
+- `GET /` redirects to the Swagger UI documentation (`/swagger-ui/index.html`) without a token, so the URL of the platform no longer answers 401.
 
 ## [3.0.0] - 2026-12-01
 ### Added

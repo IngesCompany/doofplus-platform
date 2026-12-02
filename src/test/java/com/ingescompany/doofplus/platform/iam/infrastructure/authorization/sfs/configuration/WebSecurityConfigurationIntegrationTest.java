@@ -45,6 +45,13 @@ class WebSecurityConfigurationIntegrationTest {
     }
 
     @Test
+    void rootRedirectsToTheDocumentationWithoutToken() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().isFound())
+                .andExpect(header().string("Location", "/swagger-ui/index.html"));
+    }
+
+    @Test
     void plansArePublic() throws Exception {
         mockMvc.perform(get("/api/v1/plans")).andExpect(status().isOk());
     }
