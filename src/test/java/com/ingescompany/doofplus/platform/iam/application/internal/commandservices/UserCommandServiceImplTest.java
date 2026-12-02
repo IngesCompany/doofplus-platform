@@ -180,4 +180,19 @@ class UserCommandServiceImplTest {
         assertThat(invitation.getStatus()).isEqualTo(InvitationStatus.ACCEPTED);
         verify(invitationRepository).save(invitation);
     }
+
+    @Test
+    void anInvitedUserTakesThePrivilegeOfTheInvitation() {
+        when(userRepository.existsByOrganizationId(any())).thenReturn(true);
+        when(userRepository.findByEmail(any())).thenReturn(Optional.of(user(null)));
+        var invitation = new Invitation(new SendInvitationCommand(1L, "Ate / Lima", "qa-specialist",
+                "María México", "maria.mexico@andinos.com.pe", null, "qa-release"), Roles.ROLE_QA_SPECIALIST);
+        when(invitationRepository.findPendingByEmail("maria.mexico@andinos.com.pe")).thenReturn(Optional.of(invitation));
+
+        var result = service.handle(signUp("maria.mexico@andinos.com.pe", "administrator", "qa", 1L, "administrator"));
+
+        assertThat(result).isInstanceOf(Result.Success.class);
+        verify(userRepository).save(argThat(saved -> saved.getRoleKey().equals("qa-specialist")
+                && saved.getPrivilege().equals("qa-release")));
+    }
 }
