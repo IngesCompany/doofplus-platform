@@ -61,7 +61,7 @@ class NiubizPaymentGatewayTest {
     }
 
     private NiubizPaymentGateway gateway() {
-        return new NiubizPaymentGateway("http://localhost:" + server.getAddress().getPort(), "456879852", "user", "secret");
+        return new NiubizPaymentGateway("http://localhost:" + server.getAddress().getPort(), "456879852", "user", "secret", true);
     }
 
     @Test
@@ -99,11 +99,31 @@ class NiubizPaymentGatewayTest {
 
     @Test
     void authorizeShouldRejectWithoutCallingNiubizWhenItIsNotConfigured() {
-        var result = new NiubizPaymentGateway("http://localhost:" + server.getAddress().getPort(), "", "", "")
+        var result = new NiubizPaymentGateway("http://localhost:" + server.getAddress().getPort(), "", "", "", false)
                 .authorize(AMOUNT, "card-token");
 
         assertThat(result.unavailable()).isTrue();
         assertThat(result.message()).isEqualTo("Payment gateway is not configured");
+        assertThat(authorizationRequests).isEmpty();
+    }
+
+    @Test
+    void testModeShouldApproveWithoutCallingNiubizWhenItIsNotConfigured() {
+        var result = new NiubizPaymentGateway("http://localhost:" + server.getAddress().getPort(), "", "", "", true)
+                .authorize(AMOUNT, "sandbox-card-token");
+
+        assertThat(result.approved()).isTrue();
+        assertThat(result.transactionId()).startsWith("TEST-");
+        assertThat(authorizationRequests).isEmpty();
+    }
+
+    @Test
+    void testModeShouldRejectTheDeniedTestCard() {
+        var result = new NiubizPaymentGateway("http://localhost:" + server.getAddress().getPort(), "", "", "", true)
+                .authorize(AMOUNT, NiubizPaymentGateway.TEST_DENIED_CARD_TOKEN);
+
+        assertThat(result.approved()).isFalse();
+        assertThat(result.unavailable()).isFalse();
         assertThat(authorizationRequests).isEmpty();
     }
 }
