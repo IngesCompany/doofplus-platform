@@ -3,6 +3,7 @@ package com.ingescompany.doofplus.platform.manufacturing.application.internal.co
 import com.ingescompany.doofplus.platform.manufacturing.application.commandservices.ProductionBatchCommandService;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.aggregates.ProductionBatch;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.aggregates.ProductionOrder;
+import com.ingescompany.doofplus.platform.manufacturing.application.internal.outboundservices.acl.ExternalQualityService;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.CloseBatchCommand;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.CreateBatchCommand;
 import com.ingescompany.doofplus.platform.manufacturing.domain.model.commands.RegisterIncidentCommand;
@@ -24,11 +25,14 @@ import org.springframework.stereotype.Service;
 public class ProductionBatchCommandServiceImpl implements ProductionBatchCommandService {
     private final ProductionBatchRepository productionBatchRepository;
     private final ProductionOrderRepository productionOrderRepository;
+    private final ExternalQualityService externalQualityService;
 
     public ProductionBatchCommandServiceImpl(ProductionBatchRepository productionBatchRepository,
-                                             ProductionOrderRepository productionOrderRepository) {
+                                             ProductionOrderRepository productionOrderRepository,
+                                             ExternalQualityService externalQualityService) {
         this.productionBatchRepository = productionBatchRepository;
         this.productionOrderRepository = productionOrderRepository;
+        this.externalQualityService = externalQualityService;
     }
 
     @Override
@@ -103,7 +107,13 @@ public class ProductionBatchCommandServiceImpl implements ProductionBatchCommand
 
     @Override
     public Result<ProductionBatch, ApplicationError> handle(ReleaseBatchCommand command) {
-        return transition(command.batchId(), "release-batch", batch -> batch.release(command));
+        // GMP: a batch is not released to distribution while quality has an open or submitted deviation on it.
+        var batch = productionBatchRepository.findById(command.batchId());
+        if (batch.isPresent() && externalQualityService.hasUnresolvedDeviations(batch.get().getBatchNumber().value())) {
+            return Result.failure(ApplicationError.businessRuleViolation("release-batch",
+                    "manufacturing.error.batch.unresolvedDeviations"));
+        }
+        return transition(command.batchId(), "release-batch", b -> b.release(command));
     }
 
     /**
