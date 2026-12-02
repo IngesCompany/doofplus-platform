@@ -49,7 +49,13 @@ public class InvitationCommandServiceImpl implements InvitationCommandService {
             return Result.failure(ApplicationError.conflict("Invitation",
                     "A user or a pending invitation already uses the email."));
         }
-        return Result.success(invitationRepository.save(new Invitation(command, role)));
+        Invitation invitation;
+        try {
+            invitation = new Invitation(command, role);
+        } catch (IllegalArgumentException e) {
+            return Result.failure(ApplicationError.validationError("privilege", e.getMessage()));
+        }
+        return Result.success(invitationRepository.save(invitation));
     }
 
     private static boolean isBlank(String value) {

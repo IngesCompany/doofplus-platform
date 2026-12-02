@@ -17,7 +17,7 @@ public final class InvitationPersistenceAssembler {
         if (entity == null) return null;
         return Invitation.reconstitute(entity.getId(), entity.getOrganizationId(), entity.getFacility(),
                 Roles.valueOf(entity.getRole()), entity.getFullName(), entity.getEmail(), entity.getNote(),
-                InvitationStatus.valueOf(entity.getStatus()), entity.getSentAt());
+                entity.getPrivilege(), InvitationStatus.valueOf(entity.getStatus()), entity.getSentAt());
     }
 
     public static InvitationPersistenceEntity toPersistenceFromDomain(Invitation invitation) {
@@ -29,6 +29,7 @@ public final class InvitationPersistenceAssembler {
         entity.setFullName(invitation.getFullName());
         entity.setEmail(invitation.getEmail());
         entity.setNote(invitation.getNote());
+        entity.setPrivilege(invitation.getPrivilege());
         entity.setStatus(invitation.getStatus().name());
         entity.setSentAt(invitation.getSentAt());
         return entity;

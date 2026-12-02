@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-02
+### Added
+- `POST /api/v1/invitations` accepts an optional `privilege` (`none` by default, `qa-release`, `read-only` or `no-final-release`), and the invited member takes it when signing up. Only a QA specialist or a quality manager can receive `qa-release`, the privilege that signs the release of a batch in the Web Application; an unknown privilege answers 400. Before, every invited member signed up with `none`, so nobody could sign a release.
+
 ## [3.1.1] - 2026-12-01
 ### Fixed
 - The default `CORS_ALLOWED_ORIGINS` and `WEB_APPLICATION_URL` include the Web Application deployed at `https://doofplus-webapp-open.web.app`, so the browser can call the API from it without setting the variable.

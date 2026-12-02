@@ -42,6 +42,27 @@ class InvitationTest {
     }
 
     @Test
+    void anInvitationGrantsNoPrivilegeUnlessTheAdministratorChoosesOne() {
+        assertThat(new Invitation(command("a@b.pe", "qa-specialist"), Roles.ROLE_QA_SPECIALIST).getPrivilege()).isEqualTo("none");
+        var release = new SendInvitationCommand(1L, "Ate", "qa-specialist", "María México", "maria@b.pe", null, " QA-Release ");
+        assertThat(new Invitation(release, Roles.ROLE_QA_SPECIALIST).getPrivilege()).isEqualTo("qa-release");
+    }
+
+    @Test
+    void theServiceRejectsAnUnknownPrivilegeAndTheReleaseOutsideQuality() {
+        var invitations = mock(InvitationRepository.class);
+        var users = mock(UserRepository.class);
+        when(users.findByEmail(any())).thenReturn(Optional.empty());
+        var service = new InvitationCommandServiceImpl(invitations, users);
+
+        assertThat(code(service.handle(new SendInvitationCommand(1L, "Ate", "qa-specialist", "Elena Paz",
+                "elena@b.pe", null, "superuser")))).isEqualTo("VALIDATION_ERROR");
+        assertThat(code(service.handle(new SendInvitationCommand(1L, "Ate", "production-supervisor", "Alberto Valle",
+                "alberto@b.pe", null, "qa-release")))).isEqualTo("VALIDATION_ERROR");
+        verify(invitations, never()).save(any());
+    }
+
+    @Test
     void onlyAPendingInvitationIsAcceptedOrExpired() {
         var invitation = new Invitation(command("a@b.pe", "qa-specialist"), Roles.ROLE_QA_SPECIALIST);
         assertThat(invitation.accept()).isTrue();

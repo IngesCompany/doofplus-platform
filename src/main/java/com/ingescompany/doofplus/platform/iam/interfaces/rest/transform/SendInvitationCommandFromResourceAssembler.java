@@ -13,6 +13,6 @@ public final class SendInvitationCommandFromResourceAssembler {
 
     public static SendInvitationCommand toCommandFromResource(SendInvitationResource resource) {
         return new SendInvitationCommand(resource.organizationId(), resource.facility(), resource.role(),
-                resource.fullName(), resource.email(), resource.note());
+                resource.fullName(), resource.email(), resource.note(), resource.privilege());
     }
 }
