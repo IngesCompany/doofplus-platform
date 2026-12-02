@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - The default `CORS_ALLOWED_ORIGINS` and `WEB_APPLICATION_URL` include the Web Application deployed at `https://doofplus-webapp-open.web.app`.
 
+## [3.1.1] - 2026-12-01
+### Fixed
+- The default `CORS_ALLOWED_ORIGINS` and `WEB_APPLICATION_URL` include the Web Application deployed at `https://doofplus-webapp-open.web.app`, so the browser can call the API from it without setting the variable.
+
 ## [3.1.0] - 2026-12-01
 ### Added
 - Niubiz test mode (`NIUBIZ_TEST_MODE`, on by default): without merchant credentials, the payment of a subscription is approved with a `TEST-` transaction, and the test card `denied-card-token` is declined, without calling Niubiz. With credentials, the charge always goes to Niubiz.
