@@ -38,6 +38,9 @@ public class InvitationPersistenceEntity extends AuditableAbstractPersistenceEnt
     @Column(name = "note", nullable = false, length = 500)
     private String note;
 
+    @Column(name = "privilege", length = 30)
+    private String privilege;
+
     @Column(name = "status", nullable = false, length = 20)
     private String status;
 

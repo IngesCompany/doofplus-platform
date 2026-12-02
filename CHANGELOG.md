@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- `POST /api/v1/invitations` accepts an optional `privilege` (`none` by default, `qa-release`, `read-only` or `no-final-release`), and the invited member takes it when signing up. Only a QA specialist or a quality manager can receive `qa-release`, the privilege that signs the release of a batch in the Web Application; an unknown privilege answers 400. Before, every invited member signed up with `none`, so nobody could sign a release.
 
 ## [3.1.1] - 2026-12-01
 ### Fixed

@@ -115,7 +115,7 @@ public class UserCommandServiceImpl implements UserCommandService {
             roleName = invitation.get().getRole();
             command = withAccess(command, command.environment(), invitation.get().getOrganizationId(),
                     invitation.get().getFacility(),
-                    roleName == Roles.ROLE_ADMINISTRATOR ? ADMINISTRATOR_PRIVILEGE : NO_PRIVILEGE);
+                    roleName == Roles.ROLE_ADMINISTRATOR ? ADMINISTRATOR_PRIVILEGE : invitation.get().getPrivilege());
         } else if (userRepository.existsByOrganizationId(command.organizationId())) {
             return Result.failure(ApplicationError.forbidden("sign-up", INVITATION_REQUIRED));
         } else {
