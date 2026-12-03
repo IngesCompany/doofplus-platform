@@ -20,5 +20,7 @@ public interface UserRepository {
     boolean existsByEmail(String email);
 
     boolean existsByOrganizationId(Long organizationId);
+
+    long countByOrganizationId(Long organizationId);
 }
 

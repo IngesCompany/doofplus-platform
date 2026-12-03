@@ -55,6 +55,11 @@ public class UserRepositoryImpl implements UserRepository {
     }
 
     @Override
+    public long countByOrganizationId(Long organizationId) {
+        return userPersistenceRepository.countByOrganizationId(organizationId);
+    }
+
+    @Override
     public boolean existsByOrganizationId(Long organizationId) {
         return userPersistenceRepository.existsByOrganizationId(organizationId);
     }

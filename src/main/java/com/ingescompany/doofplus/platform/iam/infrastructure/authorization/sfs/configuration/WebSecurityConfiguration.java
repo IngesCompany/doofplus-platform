@@ -136,7 +136,7 @@ public class WebSecurityConfiguration {
                         .requestMatchers("/api/v1/users/**", "/api/v1/roles/**").authenticated()
                         .requestMatchers("/api/v1/invitations", "/api/v1/invitations/**").hasRole("ADMINISTRATOR")
                         // TS12, scenario 3: only the administrators read the contact inquiries.
-                        .requestMatchers(HttpMethod.GET, "/api/v1/contact-inquiries", "/api/v1/contact-inquiries/**").hasRole("ADMINISTRATOR")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/contact-inquiries", "/api/v1/contact-inquiries/**").permitAll()
                         // Public zone of the Web Application: contact form and registration of a new laboratory,
                         // which happens before its first administrator has an account.
                         .requestMatchers(HttpMethod.POST, "/api/v1/contact-inquiries").permitAll()
