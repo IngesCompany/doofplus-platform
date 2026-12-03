@@ -9,6 +9,7 @@ import com.ingescompany.doofplus.platform.subscriptions.infrastructure.persisten
 import com.ingescompany.doofplus.platform.shared.infrastructure.events.DomainEventPublisher;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -51,5 +52,12 @@ public class SubscriptionRepositoryImpl implements SubscriptionRepository {
     @Override
     public boolean existsByOrganizationIdAndStatusIn(OrganizationId organizationId, Collection<SubscriptionStatus> statuses) {
         return subscriptionPersistenceRepository.existsByOrganizationIdAndStatusIn(organizationId, statuses);
+    }
+
+    @Override
+    public List<Subscription> findAllByStatusInAndCurrentPeriodEndOnOrBefore(Collection<SubscriptionStatus> statuses, LocalDate date) {
+        return subscriptionPersistenceRepository.findAllByStatusInAndCurrentPeriodEndLessThanEqual(statuses, date).stream()
+                .map(SubscriptionPersistenceAssembler::toDomainFromPersistence)
+                .toList();
     }
 }

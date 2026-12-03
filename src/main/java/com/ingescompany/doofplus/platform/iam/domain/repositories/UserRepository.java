@@ -17,8 +17,17 @@ public interface UserRepository {
 
     User save(User user);
 
+    /**
+     * Saves only the failed sign-in attempts and the lock of an existing user.
+     *
+     * @param user the user with its sign-in state
+     */
+    void saveSignInState(User user);
+
     boolean existsByEmail(String email);
 
     boolean existsByOrganizationId(Long organizationId);
+
+    long countByOrganizationId(Long organizationId);
 }
 

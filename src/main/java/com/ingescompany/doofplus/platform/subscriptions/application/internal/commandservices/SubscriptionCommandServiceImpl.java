@@ -7,6 +7,7 @@ import com.ingescompany.doofplus.platform.subscriptions.domain.model.aggregates.
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.CancelSubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.ChangeSubscriptionPlanCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.CreateSubscriptionCommand;
+import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.ExpireSubscriptionsCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.PaySubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.entities.Payment;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.valueobjects.SubscriptionStatus;
@@ -32,6 +33,7 @@ import java.util.function.Consumer;
 @Service
 public class SubscriptionCommandServiceImpl implements SubscriptionCommandService {
     private static final List<SubscriptionStatus> CURRENT_STATUSES = List.of(SubscriptionStatus.PENDING, SubscriptionStatus.ACTIVE);
+    private static final List<SubscriptionStatus> EXPIRABLE_STATUSES = List.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCELLED);
     private final SubscriptionRepository subscriptionRepository;
     private final PlanRepository planRepository;
     private final PaymentGateway paymentGateway;
@@ -137,6 +139,23 @@ public class SubscriptionCommandServiceImpl implements SubscriptionCommandServic
         }
         return transition(command.subscriptionId(),
                 subscription -> subscription.changePlan(command.planId(), command.billingCycle()));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @Transactional
+    public int handle(ExpireSubscriptionsCommand command) {
+        var expired = 0;
+        for (var subscription : subscriptionRepository.findAllByStatusInAndCurrentPeriodEndOnOrBefore(EXPIRABLE_STATUSES, command.today())) {
+            if (!subscription.expireIfPeriodEnded(command.today())) continue;
+            subscriptionRepository.save(subscription);
+            log.info("Subscription expired: id={}, organizationId={}, periodEnd={}",
+                    subscription.getId(), subscription.getOrganizationId().value(), subscription.getCurrentPeriodEnd());
+            expired++;
+        }
+        return expired;
     }
 
     /**

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-03
+### Added
+- US06: five wrong passwords or two-factor codes in a row lock the account for 15 minutes. While it is locked, `POST /api/v1/authentication/sign-in` answers 401 with details `account-locked` without checking the password; a successful sign-in starts the count again, and a missing two-factor code is not a failed attempt.
+- IAM: invitations email an `accept-invitation` link to the invited member via `EmailService` (keeping the invitation saved if the email fails) and enforce the user limit of the organization's plan through `SubscriptionsContextFacade` (422 when reached).
+- Organizations: new contact inquiries are emailed to `doofplus.team-email`, and `GET /api/v1/contact-inquiries` and `/{id}` require the internal `X-Api-Key` header (`doofplus.backoffice-key`, 401 when missing or invalid).
+- Expiration of subscriptions (US53): when the paid period ends without a renewal, an `ACTIVE` or `CANCELLED` subscription becomes `EXPIRED` and stops renewing. It runs when the platform starts and every day at midnight. An expired subscription can no longer be paid, renewed, cancelled or change its plan, and the organization can select a plan again.
+
 ## [3.3.0] - 2026-12-02
 ### Added
 - Integration tests of Manufacturing: products, master formulas, production orders (with the rejection), production batches from their execution to the release (and the release blocked by the deviation of a critical incident) and raw material lots, through the API with a JWT.

@@ -6,6 +6,7 @@ import com.ingescompany.doofplus.platform.subscriptions.infrastructure.persisten
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 
@@ -13,4 +14,5 @@ import java.util.List;
 public interface SubscriptionPersistenceRepository extends JpaRepository<SubscriptionPersistenceEntity, Long> {
     List<SubscriptionPersistenceEntity> findAllByOrganizationId(OrganizationId organizationId);
     boolean existsByOrganizationIdAndStatusIn(OrganizationId organizationId, Collection<SubscriptionStatus> statuses);
+    List<SubscriptionPersistenceEntity> findAllByStatusInAndCurrentPeriodEndLessThanEqual(Collection<SubscriptionStatus> statuses, LocalDate date);
 }

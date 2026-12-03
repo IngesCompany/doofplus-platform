@@ -25,7 +25,8 @@ public final class UserPersistenceAssembler {
         return User.reconstitute(entity.getId(), entity.getEmail(), entity.getPassword(), entity.getFullName(),
                 entity.getEnvironment(), entity.getFacility(), entity.getStatus(), entity.getPrivilege(),
                 entity.getOrganizationId(), entity.getOrganizationName(), entity.getPlant(),
-                entity.getTwoFactorCode(), roles);
+                entity.getTwoFactorCode(), roles,
+                entity.getFailedSignInAttempts() == null ? 0 : entity.getFailedSignInAttempts(), entity.getLockedUntil());
     }
 
     public static UserPersistenceEntity toPersistenceFromDomain(User user) {
@@ -46,6 +47,8 @@ public final class UserPersistenceAssembler {
         entity.setOrganizationName(user.getOrganizationName());
         entity.setPlant(user.getPlant());
         entity.setTwoFactorCode(user.getTwoFactorCode());
+        entity.setFailedSignInAttempts(user.getFailedSignInAttempts());
+        entity.setLockedUntil(user.getLockedUntil());
         entity.setRoles(user.getRoles() == null
                 ? new HashSet<>()
                 : user.getRoles().stream()

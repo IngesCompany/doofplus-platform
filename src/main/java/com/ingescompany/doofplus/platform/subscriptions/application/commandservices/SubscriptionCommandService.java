@@ -4,6 +4,7 @@ import com.ingescompany.doofplus.platform.subscriptions.domain.model.aggregates.
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.CancelSubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.ChangeSubscriptionPlanCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.CreateSubscriptionCommand;
+import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.ExpireSubscriptionsCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.PaySubscriptionCommand;
 import com.ingescompany.doofplus.platform.shared.application.result.ApplicationError;
 import com.ingescompany.doofplus.platform.shared.application.result.Result;
@@ -51,4 +52,13 @@ public interface SubscriptionCommandService {
      * or a conflict when the subscription is not pending or active
      */
     Result<Subscription, ApplicationError> handle(ChangeSubscriptionPlanCommand command);
+
+    /**
+     * Expires the active or cancelled subscriptions whose paid period has ended without a renewal (US53).
+     * An expired subscription can no longer be paid, and the organization can select a plan again.
+     *
+     * @param command the expire command with the current date
+     * @return the number of subscriptions that expired
+     */
+    int handle(ExpireSubscriptionsCommand command);
 }

@@ -50,8 +50,18 @@ public class UserRepositoryImpl implements UserRepository {
     }
 
     @Override
+    public void saveSignInState(User user) {
+        userPersistenceRepository.updateSignInState(user.getId(), user.getFailedSignInAttempts(), user.getLockedUntil());
+    }
+
+    @Override
     public boolean existsByEmail(String email) {
         return userPersistenceRepository.existsByEmail(email);
+    }
+
+    @Override
+    public long countByOrganizationId(Long organizationId) {
+        return userPersistenceRepository.countByOrganizationId(organizationId);
     }
 
     @Override
