@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-02
+### Added
+- Integration tests of Manufacturing: products, master formulas, production orders (with the rejection), production batches from their execution to the release (and the release blocked by the deviation of a critical incident) and raw material lots, through the API with a JWT.
+- GMP rule of the release: `POST /api/v1/production-batches/{batchId}/distribution-releases` answers 422 and leaves the batch as it is while it has a deviation that is open or submitted. Manufacturing asks Quality through `ExternalQualityService` and `QualityContextFacade`; with every deviation dispositioned or closed, the batch is released as before.
+
 ## [3.2.0] - 2026-12-02
 ### Added
 - `POST /api/v1/invitations` accepts an optional `privilege` (`none` by default, `qa-release`, `read-only` or `no-final-release`), and the invited member takes it when signing up. Only a QA specialist or a quality manager can receive `qa-release`, the privilege that signs the release of a batch in the Web Application; an unknown privilege answers 400. Before, every invited member signed up with `none`, so nobody could sign a release.
