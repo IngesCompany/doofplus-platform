@@ -28,5 +28,7 @@ public interface UserPersistenceRepository extends JpaRepository<UserPersistence
 
     boolean existsByOrganizationId(Long organizationId);
 
+    long countByOrganizationId(Long organizationId);
+
 }
 
