@@ -6,6 +6,7 @@ import com.ingescompany.doofplus.platform.subscriptions.domain.model.aggregates.
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.CancelSubscriptionCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.ChangeSubscriptionPlanCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.CreateSubscriptionCommand;
+import com.ingescompany.doofplus.platform.subscriptions.domain.model.commands.ExpireSubscriptionsCommand;
 import com.ingescompany.doofplus.platform.subscriptions.domain.model.valueobjects.*;
 import com.ingescompany.doofplus.platform.subscriptions.domain.repositories.PlanRepository;
 import com.ingescompany.doofplus.platform.subscriptions.domain.repositories.SubscriptionRepository;
@@ -17,11 +18,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -137,6 +141,37 @@ class SubscriptionCommandServiceImplTest {
         var result = service.handle(new CancelSubscriptionCommand(1L));
 
         assertThat(error(result).code()).isEqualTo("SUBSCRIPTION_STATE_CONFLICT");
+        verify(subscriptionRepository, never()).save(any());
+    }
+
+    @Test
+    void expireShouldSaveOnlyTheSubscriptionsWhosePeriodEnded() {
+        var ended = new Subscription(createCommand());
+        ended.activate();
+        var today = ended.getCurrentPeriodEnd();
+        var cancelled = new Subscription(createCommand());
+        cancelled.activate();
+        cancelled.cancel();
+        when(subscriptionRepository.findAllByStatusInAndCurrentPeriodEndOnOrBefore(anyCollection(), eq(today)))
+                .thenReturn(List.of(ended, cancelled));
+
+        var expired = service.handle(new ExpireSubscriptionsCommand(today));
+
+        assertThat(expired).isEqualTo(2);
+        assertThat(ended.getStatus()).isEqualTo(SubscriptionStatus.EXPIRED);
+        assertThat(cancelled.getStatus()).isEqualTo(SubscriptionStatus.EXPIRED);
+        verify(subscriptionRepository, times(2)).save(any());
+    }
+
+    @Test
+    void expireShouldNotSaveWhenNoPeriodEnded() {
+        var today = LocalDate.now();
+        when(subscriptionRepository.findAllByStatusInAndCurrentPeriodEndOnOrBefore(anyCollection(), eq(today)))
+                .thenReturn(List.of());
+
+        var expired = service.handle(new ExpireSubscriptionsCommand(today));
+
+        assertThat(expired).isZero();
         verify(subscriptionRepository, never()).save(any());
     }
 }

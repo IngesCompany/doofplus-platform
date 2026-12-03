@@ -14,6 +14,7 @@ import java.util.List;
 /**
  * Subscription of an organization to a plan. It starts as pending, becomes active when the
  * payment is authorized and keeps the access until the end of the paid period when cancelled.
+ * When the paid period ends without a renewal, an active or cancelled subscription expires.
  * The aggregate has no persistence annotations; it is stored through {@code SubscriptionPersistenceEntity}.
  */
 @Getter
@@ -21,6 +22,7 @@ public class Subscription extends AbstractDomainAggregateRoot<Subscription> {
     private static final String NOT_PENDING_MESSAGE = "Only a pending subscription can be activated";
     private static final String NOT_CURRENT_MESSAGE = "Only a pending or active subscription can change its plan";
     private static final String NOT_ACTIVE_MESSAGE = "Only an active subscription can be renewed or cancelled";
+    private static final List<SubscriptionStatus> EXPIRABLE_STATUSES = List.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCELLED);
 
     private Long id;
     private OrganizationId organizationId;
@@ -99,11 +101,6 @@ public class Subscription extends AbstractDomainAggregateRoot<Subscription> {
     }
 
     /**
-     * Cancels the subscription; the access stays until the end of the paid period (US53).
-     *
-     * @throws IllegalStateException when the subscription is not active
-     */
-    /**
      * Changes the plan and the billing cycle; the new price is charged in the next payment (US53).
      *
      * @param planId       identifier of the new plan
@@ -116,10 +113,29 @@ public class Subscription extends AbstractDomainAggregateRoot<Subscription> {
         this.billingCycle = billingCycle;
     }
 
+    /**
+     * Cancels the subscription; the access stays until the end of the paid period (US53).
+     *
+     * @throws IllegalStateException when the subscription is not active
+     */
     public void cancel() {
         if (status != SubscriptionStatus.ACTIVE) throw new IllegalStateException(NOT_ACTIVE_MESSAGE);
         status = SubscriptionStatus.CANCELLED;
         autoRenew = false;
+    }
+
+    /**
+     * Expires an active or cancelled subscription whose paid period has ended (US53).
+     * The period ends on {@code currentPeriodEnd}, the day the next period would start.
+     *
+     * @param today the current date
+     * @return {@code true} when the subscription expired; {@code false} when its status or its period keep it as it is
+     */
+    public boolean expireIfPeriodEnded(LocalDate today) {
+        if (!EXPIRABLE_STATUSES.contains(status) || currentPeriodEnd == null || today.isBefore(currentPeriodEnd)) return false;
+        status = SubscriptionStatus.EXPIRED;
+        autoRenew = false;
+        return true;
     }
 
     /**

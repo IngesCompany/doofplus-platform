@@ -112,4 +112,61 @@ class SubscriptionTest {
     void cancelShouldFailWhenTheSubscriptionIsNotActive() {
         assertThatThrownBy(pendingSubscription(BillingCycle.MONTHLY)::cancel).isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void expireShouldExpireAnActiveSubscriptionOnTheEndOfItsPeriod() {
+        var subscription = pendingSubscription(BillingCycle.MONTHLY);
+        subscription.activate();
+
+        var expired = subscription.expireIfPeriodEnded(subscription.getCurrentPeriodEnd());
+
+        assertThat(expired).isTrue();
+        assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.EXPIRED);
+        assertThat(subscription.isAutoRenew()).isFalse();
+        assertThat(subscription.isCurrent()).isFalse();
+    }
+
+    @Test
+    void expireShouldExpireACancelledSubscriptionAfterTheEndOfItsPeriod() {
+        var subscription = pendingSubscription(BillingCycle.MONTHLY);
+        subscription.activate();
+        subscription.cancel();
+
+        var expired = subscription.expireIfPeriodEnded(subscription.getCurrentPeriodEnd().plusDays(3));
+
+        assertThat(expired).isTrue();
+        assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.EXPIRED);
+    }
+
+    @Test
+    void expireShouldKeepAnActiveSubscriptionWithinItsPaidPeriod() {
+        var subscription = pendingSubscription(BillingCycle.MONTHLY);
+        subscription.activate();
+
+        var expired = subscription.expireIfPeriodEnded(subscription.getCurrentPeriodEnd().minusDays(1));
+
+        assertThat(expired).isFalse();
+        assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+    }
+
+    @Test
+    void expireShouldKeepAPendingSubscription() {
+        var subscription = pendingSubscription(BillingCycle.MONTHLY);
+
+        var expired = subscription.expireIfPeriodEnded(LocalDate.now().plusYears(2));
+
+        assertThat(expired).isFalse();
+        assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.PENDING);
+    }
+
+    @Test
+    void expiredSubscriptionShouldNotBeRenewedOrCancelled() {
+        var subscription = pendingSubscription(BillingCycle.MONTHLY);
+        subscription.activate();
+        subscription.expireIfPeriodEnded(subscription.getCurrentPeriodEnd());
+
+        assertThatThrownBy(subscription::renew).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(subscription::cancel).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> subscription.changePlan(2L, BillingCycle.ANNUAL)).isInstanceOf(IllegalStateException.class);
+    }
 }
