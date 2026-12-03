@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [3.4.0] - 2026-12-03
 ### Added
 - US06: five wrong passwords or two-factor codes in a row lock the account for 15 minutes. While it is locked, `POST /api/v1/authentication/sign-in` answers 401 with details `account-locked` without checking the password; a successful sign-in starts the count again, and a missing two-factor code is not a failed attempt.
 - IAM: invitations email an `accept-invitation` link to the invited member via `EmailService` (keeping the invitation saved if the email fails) and enforce the user limit of the organization's plan through `SubscriptionsContextFacade` (422 when reached).
