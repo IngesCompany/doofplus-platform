@@ -5,6 +5,7 @@ import com.ingescompany.doofplus.platform.iam.domain.model.entities.Role;
 import com.ingescompany.doofplus.platform.shared.domain.model.aggregates.AbstractDomainAggregateRoot;
 import lombok.Getter;
 
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -30,6 +31,14 @@ public class User extends AbstractDomainAggregateRoot<User> {
     private String plant;
     private String twoFactorCode;
     private Set<Role> roles;
+    private int failedSignInAttempts;
+    private LocalDateTime lockedUntil;
+
+    /** Failed sign-in attempts in a row that lock the account. */
+    public static final int MAX_FAILED_SIGN_IN_ATTEMPTS = 5;
+
+    /** Minutes the account stays locked. */
+    public static final int LOCK_MINUTES = 15;
 
     public User() {
         this.roles = new HashSet<>();
@@ -77,6 +86,64 @@ public class User extends AbstractDomainAggregateRoot<User> {
         user.twoFactorCode = twoFactorCode;
         user.roles = roles != null ? new HashSet<>(roles) : new HashSet<>();
         return user;
+    }
+
+    /**
+     * Rebuilds a user with the state of its failed sign-in attempts.
+     *
+     * @param failedSignInAttempts failed attempts in a row since the last successful sign-in or lock
+     * @param lockedUntil          end of the lock, or null when the account is not locked
+     */
+    public static User reconstitute(Long id, String email, String password, String fullName, String environment,
+                                    String facility, String status, String privilege, Long organizationId,
+                                    String organizationName, String plant, String twoFactorCode, Set<Role> roles,
+                                    int failedSignInAttempts, LocalDateTime lockedUntil) {
+        var user = reconstitute(id, email, password, fullName, environment, facility, status, privilege,
+                organizationId, organizationName, plant, twoFactorCode, roles);
+        user.failedSignInAttempts = Math.max(0, failedSignInAttempts);
+        user.lockedUntil = lockedUntil;
+        return user;
+    }
+
+    /**
+     * Whether the account is locked at the given moment.
+     *
+     * @param now the current date and time
+     * @return true while the lock has not ended
+     */
+    public boolean isLocked(LocalDateTime now) {
+        return lockedUntil != null && lockedUntil.isAfter(now);
+    }
+
+    /**
+     * Counts a wrong password or two-factor code. The fifth one in a row locks the account for
+     * {@value #LOCK_MINUTES} minutes and starts the count again.
+     *
+     * @param now the current date and time
+     */
+    public void registerFailedSignIn(LocalDateTime now) {
+        failedSignInAttempts++;
+        if (failedSignInAttempts >= MAX_FAILED_SIGN_IN_ATTEMPTS) {
+            lockedUntil = now.plusMinutes(LOCK_MINUTES);
+            failedSignInAttempts = 0;
+        }
+    }
+
+    /**
+     * Clears the failed attempts and the lock after a successful sign-in.
+     */
+    public void registerSuccessfulSignIn() {
+        failedSignInAttempts = 0;
+        lockedUntil = null;
+    }
+
+    /**
+     * Whether the user has failed attempts or a lock to clear.
+     *
+     * @return true when the sign-in state is not the initial one
+     */
+    public boolean hasSignInFailures() {
+        return failedSignInAttempts > 0 || lockedUntil != null;
     }
 
     /**

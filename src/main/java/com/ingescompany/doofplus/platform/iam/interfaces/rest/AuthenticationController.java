@@ -47,7 +47,7 @@ public class AuthenticationController {
             @ApiResponse(responseCode = "200", description = "Signed in",
                     content = @Content(schema = @Schema(implementation = AuthenticatedUserResource.class))),
             @ApiResponse(responseCode = "401",
-                    description = "details: invalid-credentials, two-factor-required or invalid-two-factor-code",
+                    description = "details: invalid-credentials, two-factor-required, invalid-two-factor-code or account-locked (five wrong passwords or codes in a row lock the account for 15 minutes)",
                     content = @Content(mediaType = "application/problem+json"))
     })
     public ResponseEntity<?> signIn(@RequestBody SignInResource resource) {

@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -51,6 +52,13 @@ public class UserPersistenceEntity extends AuditableAbstractPersistenceEntity {
 
     @Column(name = "two_factor_code", length = 120)
     private String twoFactorCode;
+
+    /** Failed sign-in attempts in a row; null in the rows created before the lock existed. */
+    @Column(name = "failed_sign_in_attempts")
+    private Integer failedSignInAttempts;
+
+    @Column(name = "locked_until")
+    private LocalDateTime lockedUntil;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "iam_user_roles",
