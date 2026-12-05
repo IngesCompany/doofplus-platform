@@ -178,4 +178,14 @@ public class Subscription extends AbstractDomainAggregateRoot<Subscription> {
     public boolean isCurrent() {
         return status == SubscriptionStatus.PENDING || status == SubscriptionStatus.ACTIVE;
     }
+
+    /**
+     * Tells whether the plan of the subscription still applies to the organization. A cancelled subscription keeps
+     * the access until the end of the paid period (US53), when it expires.
+     *
+     * @return {@code true} when the subscription is pending, active or cancelled
+     */
+    public boolean isInForce() {
+        return isCurrent() || status == SubscriptionStatus.CANCELLED;
+    }
 }

@@ -3,6 +3,7 @@ package com.ingescompany.doofplus.platform.iam;
 import com.ingescompany.doofplus.platform.iam.application.internal.commandservices.InvitationCommandServiceImpl;
 import com.ingescompany.doofplus.platform.iam.application.internal.outboundservices.acl.ExternalOrganizationService;
 import com.ingescompany.doofplus.platform.iam.application.internal.outboundservices.acl.ExternalSubscriptionService;
+import com.ingescompany.doofplus.platform.subscriptions.interfaces.acl.SubscriptionsContextFacade;
 import com.ingescompany.doofplus.platform.iam.domain.model.aggregates.Invitation;
 import com.ingescompany.doofplus.platform.iam.domain.model.aggregates.User;
 import com.ingescompany.doofplus.platform.iam.domain.model.commands.SendInvitationCommand;
@@ -194,6 +195,23 @@ class InvitationTest {
         var unlimited = service.handle(command("extra@andinos.com.pe", "qa-specialist"));
         assertThat(unlimited).isInstanceOf(Result.Success.class);
         verify(invitations).save(any());
+    }
+
+    @Test
+    void rejectsInvitationWhenTheLaboratoryHasNoSubscriptionInForce() {
+        var invitations = mock(InvitationRepository.class);
+        var users = mock(UserRepository.class);
+        var subscriptions = mock(ExternalSubscriptionService.class);
+        when(users.findByEmail(any())).thenReturn(Optional.empty());
+        when(subscriptions.fetchUserLimitByOrganizationId(1L)).thenReturn(SubscriptionsContextFacade.NO_SUBSCRIPTION_IN_FORCE);
+        var service = newService(invitations, users, mock(EmailService.class), mock(ExternalOrganizationService.class), subscriptions);
+
+        var blocked = service.handle(command("new@andinos.com.pe", "qa-specialist"));
+
+        assertThat(code(blocked)).isEqualTo("BUSINESS_RULE_VIOLATION");
+        assertThat(((Result.Failure<Invitation, ApplicationError>) blocked).error().details())
+                .isEqualTo("iam.invitation.error.noSubscriptionInForce");
+        verify(invitations, never()).save(any());
     }
 
     private static String code(Result<Invitation, ApplicationError> result) {
