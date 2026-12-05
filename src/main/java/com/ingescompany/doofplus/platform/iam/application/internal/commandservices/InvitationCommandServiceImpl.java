@@ -81,6 +81,10 @@ public class InvitationCommandServiceImpl implements InvitationCommandService {
         }
 
         int userLimit = externalSubscriptionService.fetchUserLimitByOrganizationId(command.organizationId());
+        if (userLimit < 0) {
+            return Result.failure(ApplicationError.businessRuleViolation(
+                    "subscription", "iam.invitation.error.noSubscriptionInForce"));
+        }
         if (userLimit > 0) {
             long usersCount = userRepository.countByOrganizationId(command.organizationId());
             long pendingCount = invitationRepository.findAllByOrganizationId(command.organizationId()).stream()
