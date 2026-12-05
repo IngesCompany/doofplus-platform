@@ -19,9 +19,9 @@ import java.util.List;
  */
 @Getter
 public class Subscription extends AbstractDomainAggregateRoot<Subscription> {
-    private static final String NOT_PENDING_MESSAGE = "Only a pending subscription can be activated";
-    private static final String NOT_CURRENT_MESSAGE = "Only a pending or active subscription can change its plan";
-    private static final String NOT_ACTIVE_MESSAGE = "Only an active subscription can be renewed or cancelled";
+    private static final String NOT_PENDING_MESSAGE = "subscription.error.notPending";
+    private static final String NOT_CURRENT_MESSAGE = "subscription.error.notCurrent";
+    private static final String NOT_ACTIVE_MESSAGE = "subscription.error.notActive";
     private static final List<SubscriptionStatus> EXPIRABLE_STATUSES = List.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCELLED);
 
     private Long id;
