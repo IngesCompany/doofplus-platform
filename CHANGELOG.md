@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.1] - 2026-12-05
+### Fixed
+- Subscriptions: the `details` of the subscription and payment errors follow `Accept-Language`, in English or Spanish, like the other contexts. Before, a subscription that could not be paid, renewed, cancelled or change its plan, an organization that already had a subscription and a card declined in Niubiz test mode answered in English even when Spanish was requested.
+
 ## [3.4.0] - 2026-12-03
 ### Added
 - US06: five wrong passwords or two-factor codes in a row lock the account for 15 minutes. While it is locked, `POST /api/v1/authentication/sign-in` answers 401 with details `account-locked` without checking the password; a successful sign-in starts the count again, and a missing two-factor code is not a failed attempt.
