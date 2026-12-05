@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.2] - 2026-12-05
+### Security
+- IAM: the bearer authorization filter no longer writes the JSON Web Token of each request to the logs. Anyone who could read the logs of the platform could reuse a token that was still valid.
+
 ## [3.4.1] - 2026-12-05
 ### Fixed
 - Subscriptions: the `details` of the subscription and payment errors follow `Accept-Language`, in English or Spanish, like the other contexts. Before, a subscription that could not be paid, renewed, cancelled or change its plan, an organization that already had a subscription and a card declined in Niubiz test mode answered in English even when Spanish was requested.
