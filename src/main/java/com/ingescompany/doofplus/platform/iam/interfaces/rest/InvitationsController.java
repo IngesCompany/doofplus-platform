@@ -55,7 +55,8 @@ public class InvitationsController {
             @ApiResponse(responseCode = "400", description = "Missing name, email or facility, or a role that is not valid"),
             @ApiResponse(responseCode = "401", description = "JWT token required or invalid"),
             @ApiResponse(responseCode = "403", description = "Only for administrators"),
-            @ApiResponse(responseCode = "409", description = "The email is already used")
+            @ApiResponse(responseCode = "409", description = "The email is already used"),
+            @ApiResponse(responseCode = "422", description = "The plan reached its user limit, or the laboratory has no subscription in force")
     })
     public ResponseEntity<?> sendInvitation(@RequestBody SendInvitationResource resource) {
         var result = invitationCommandService.handle(SendInvitationCommandFromResourceAssembler.toCommandFromResource(resource));

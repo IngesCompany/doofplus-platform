@@ -22,36 +22,56 @@ class SubscriptionsContextFacadeTest {
     private final PlanQueryService plans = mock(PlanQueryService.class);
     private final SubscriptionsContextFacade facade = new SubscriptionsContextFacade(subscriptions, plans);
 
-    private void givenSubscription(boolean current, int userLimit) {
+    private Subscription subscription(boolean current, boolean inForce, long planId, int userLimit) {
         var subscription = mock(Subscription.class);
         when(subscription.isCurrent()).thenReturn(current);
-        when(subscription.getPlanId()).thenReturn(3L);
+        when(subscription.isInForce()).thenReturn(inForce);
+        when(subscription.getPlanId()).thenReturn(planId);
         var plan = mock(Plan.class);
         when(plan.getUserLimit()).thenReturn(userLimit);
+        when(plans.handle(new GetPlanByIdQuery(planId))).thenReturn(Optional.of(plan));
+        return subscription;
+    }
+
+    private void givenSubscriptions(Subscription... organizationSubscriptions) {
         when(subscriptions.handle(new GetAllSubscriptionsByOrganizationIdQuery(new OrganizationId(1L))))
-                .thenReturn(List.of(subscription));
-        when(plans.handle(new GetPlanByIdQuery(3L))).thenReturn(Optional.of(plan));
+                .thenReturn(List.of(organizationSubscriptions));
     }
 
     @Test
     void theCurrentSubscriptionShouldGiveTheUserLimitOfItsPlan() {
-        givenSubscription(true, 10);
+        givenSubscriptions(subscription(true, true, 3L, 10));
 
         assertThat(facade.fetchUserLimitByOrganizationId(1L)).isEqualTo(10);
     }
 
     @Test
     void anUnlimitedPlanShouldGiveZero() {
-        givenSubscription(true, 0);
+        givenSubscriptions(subscription(true, true, 3L, 0));
 
         assertThat(facade.fetchUserLimitByOrganizationId(1L)).isZero();
     }
 
     @Test
-    void anOrganizationWithoutCurrentSubscriptionShouldGiveZero() {
-        givenSubscription(false, 10);
+    void aCancelledSubscriptionShouldKeepTheUserLimitOfItsPlanUntilItExpires() {
+        givenSubscriptions(subscription(false, true, 3L, 10));
+
+        assertThat(facade.fetchUserLimitByOrganizationId(1L)).isEqualTo(10);
+    }
+
+    @Test
+    void theCurrentSubscriptionShouldWinOverACancelledOne() {
+        givenSubscriptions(subscription(false, true, 3L, 10), subscription(true, true, 4L, 0));
 
         assertThat(facade.fetchUserLimitByOrganizationId(1L)).isZero();
-        assertThat(facade.fetchUserLimitByOrganizationId(null)).isZero();
+    }
+
+    @Test
+    void anOrganizationWithoutSubscriptionInForceShouldNotInviteMembers() {
+        givenSubscriptions(subscription(false, false, 3L, 10));
+
+        assertThat(facade.fetchUserLimitByOrganizationId(1L)).isEqualTo(SubscriptionsContextFacade.NO_SUBSCRIPTION_IN_FORCE);
+        assertThat(facade.fetchUserLimitByOrganizationId(2L)).isEqualTo(SubscriptionsContextFacade.NO_SUBSCRIPTION_IN_FORCE);
+        assertThat(facade.fetchUserLimitByOrganizationId(null)).isEqualTo(SubscriptionsContextFacade.NO_SUBSCRIPTION_IN_FORCE);
     }
 }

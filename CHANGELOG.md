@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.3] - 2026-12-05
+### Fixed
+- Subscriptions: the user limit of the invitations follows the plan in force of the laboratory. A cancelled subscription keeps the limit of its plan until the end of the paid period, and a laboratory without a subscription in force (none, or only an expired one) can no longer invite members (422, `iam.invitation.error.noSubscriptionInForce`). Before, both cases were treated as an unlimited plan.
+- Subscriptions: `GET /api/v1/subscriptions?organizationId=0` answers its 400 in the language of the request.
+- IAM: the OpenAPI documentation of `POST /api/v1/invitations` lists its 422 answer.
+
 ## [3.4.2] - 2026-12-05
 ### Security
 - IAM: the bearer authorization filter no longer writes the JSON Web Token of each request to the logs. Anyone who could read the logs of the platform could reuse a token that was still valid.

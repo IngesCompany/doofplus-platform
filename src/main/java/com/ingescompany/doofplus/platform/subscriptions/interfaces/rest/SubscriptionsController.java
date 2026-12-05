@@ -178,7 +178,7 @@ public class SubscriptionsController {
     })
     @PostMapping("{id}/cancellations")
     public ResponseEntity<?> cancelSubscription(@PathVariable Long id) {
-        log.debug("POST /api/v1/subscriptions/{}/cancellation", id);
+        log.debug("POST /api/v1/subscriptions/{}/cancellations", id);
         var rejection = rejectUnlessOwnSubscription(id);
         if (rejection.isPresent()) return rejection.get();
         var result = subscriptionCommandService.handle(new CancelSubscriptionCommand(id));
@@ -231,7 +231,7 @@ public class SubscriptionsController {
         log.debug("GET /api/v1/subscriptions?organizationId={}", organizationId);
         if (organizationId <= 0) {
             return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(
-                    ApplicationError.validationError("organizationId", "organizationId must be greater than 0"));
+                    ApplicationError.validationError("organizationId", "subscription.error.organizationId.invalid"));
         }
         if (!isAdministratorOf(organizationId)) return forbidden();
         var subscriptions = subscriptionQueryService.handle(
