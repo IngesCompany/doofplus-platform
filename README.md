@@ -5,7 +5,7 @@
 ![Java](https://img.shields.io/badge/Java-27-orange?logo=openjdk)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.1-6DB33F?logo=springboot)
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
-![Version](https://img.shields.io/badge/version-3.4.0-blue)
+![Version](https://img.shields.io/badge/version-3.4.3-blue)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
 
 DoofPlus Platform is the backend that powers the DoofPlus Web Application. It covers the full lifecycle of a pharmaceutical batch: from the master formula and the production order, through IoT monitoring of equipment and sensors, to deviation management, CAPA plans, audits and the final **batch release** by Quality Assurance. It also handles organizations, users, subscriptions and payments.
