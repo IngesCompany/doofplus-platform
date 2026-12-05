@@ -15,7 +15,7 @@ public class Payment {
     private static final String INVOICE_NUMBER_NOT_BLANK_MESSAGE_KEY = "payment.error.invoiceNumber.notBlank";
     private static final String AMOUNT_INVALID_MESSAGE_KEY = "money.error.amount.invalid";
     private static final String TRANSACTION_ID_NOT_BLANK_MESSAGE_KEY = "payment.error.transactionId.notBlank";
-    private static final String NOT_PENDING_MESSAGE = "Only a pending payment can be approved or rejected";
+    private static final String NOT_PENDING_MESSAGE = "payment.error.notPending";
 
     private Long id;
     private String invoiceNumber;

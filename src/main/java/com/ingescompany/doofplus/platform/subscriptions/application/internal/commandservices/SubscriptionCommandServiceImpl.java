@@ -65,7 +65,7 @@ public class SubscriptionCommandServiceImpl implements SubscriptionCommandServic
         if (subscriptionRepository.existsByOrganizationIdAndStatusIn(command.organizationId(), CURRENT_STATUSES)) {
             log.warn("Organization already subscribed: organizationId={}", command.organizationId().value());
             return Result.failure(ApplicationError.conflict("Subscription",
-                    "Organization %d already has a pending or active subscription".formatted(command.organizationId().value())));
+                    "subscription.error.alreadySubscribed"));
         }
         var createdSubscription = subscriptionRepository.save(new Subscription(command));
         log.info("Subscription created: organizationId={}, planId={}, id={}",
@@ -88,7 +88,7 @@ public class SubscriptionCommandServiceImpl implements SubscriptionCommandServic
         if (!subscription.isCurrent()) {
             log.warn("Subscription cannot be paid: id={}, status={}", subscription.getId(), subscription.getStatus());
             return Result.failure(ApplicationError.invalidState("Subscription",
-                    "Only a pending or active subscription can be paid"));
+                    "subscription.error.notPayable"));
         }
         var plan = planRepository.findById(subscription.getPlanId());
         if (plan.isEmpty()) {

@@ -35,7 +35,7 @@ public class NiubizPaymentGateway implements PaymentGateway {
     private static final String AUTHORIZATION_PATH = "/api.authorization/v3/authorization/ecommerce/{merchantId}";
     static final String TEST_DENIED_CARD_TOKEN = "denied-card-token";
     private static final String TEST_APPROVED_MESSAGE = "Approved in test mode";
-    private static final String TEST_DENIED_MESSAGE = "Card declined in test mode";
+    private static final String TEST_DENIED_MESSAGE = "payment.error.testDeclined";
 
     private final RestClient restClient;
     private final String merchantId;
